@@ -13,6 +13,7 @@ Bot de Discord que cuida da conexão, segurança, moderação, mensagens, export
 - aprovação por DM das respostas de WhatsApp sugeridas pelo THOTH, e as perguntas de confirmação do cofre dele;
 - exportação de canais para JSON;
 - modos de conversa por voz;
+- Stop (adedanha) em grupo, com placar e ranking semanal;
 - reprodução musical em uma instância separada;
 - ícone na bandeja e reinício automático após falhas.
 
@@ -58,6 +59,7 @@ uv sync --group dev
 
 - **GAIA:** cria o conteúdo das conversas, interpreta voz e envia mensagens programadas. Se estiver desligada, os recursos locais do bot continuam ativos.
 - **ECHO:** escolhe músicas com base no gosto de cada pessoa e evita repetições durante a sessão.
+- **CALLIOPE:** quando está no ar, corrige as respostas do Stop pela base de palavras dela. Sem ela, o Stop valida por voto do grupo.
 - **PANDORA:** acrescenta o colecionador de personagens, incluindo rolls, claims, afinidade, loja, party, batalhas e eventos.
 
 ## Documentação

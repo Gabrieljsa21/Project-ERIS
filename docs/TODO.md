@@ -68,34 +68,20 @@ ESFINGE, que o usuário dividiu: os treinos solo (Stop, letras difíceis, rimas)
 e a base de palavras ficam na CALLIOPE; as partidas em grupo ficam aqui. Só
 registro: implementar quando o usuário pedir.
 
-**Dependência comum:** o ERIS não terá base de palavras própria. Sortear letra
-e categoria, validar resposta e listar rimas são chamadas à API local da
-CALLIOPE (satélite ainda nascendo). Sem a CALLIOPE de pé, o comando avisa que
-o jogo está indisponível em vez de rodar sem correção.
-
-### Stop (adedanha) em grupo
-
-**Prioridade:** Média | **Complexidade:** Alta
-
-- `/stop` sorteia a letra e as categorias (nome, cidade, animal, fruta, cor,
-  marca, objeto, CEP...) e abre a rodada com cronômetro visível.
-- Cada jogador responde em privado, por um modal (ou DM), sem ver as respostas
-  dos outros.
-- No fim do tempo (ou quando alguém aperta "Stop"), o bot corrige pela
-  CALLIOPE, marca as palavras repetidas (valem menos que as únicas), soma os
-  pontos e mostra o placar da rodada.
-- Ranking semanal por servidor, em tabela própria no `eris.db`.
-- Em aberto: contestação de resposta pelos jogadores (votação) e o que fazer
-  com palavra que a CALLIOPE não conhece.
+**CALLIOPE é extra, nunca dependência:** o jogo roda com ela desligada ou
+sem instalar. O Stop já segue esse desenho (ver "Stop em grupo" no
+`ARQUITETURA.md`); o quiz deve seguir também, usando a mesma API de palavras
+quando ela estiver no ar.
 
 ### Quiz em grupo
 
 **Prioridade:** Média | **Complexidade:** Média
 
 - `/quiz` faz perguntas de anime, Pokémon, jogos e vocabulário ("animal com
-  X?"), com tempo por pergunta, pontuação e ranking (mesma tabela de ranking
+  X?"), com tempo por pergunta, pontuação e ranking (a tabela `stop_pontos`
   do Stop ou uma irmã, a decidir na implementação).
-- As perguntas de vocabulário saem da CALLIOPE.
+- As perguntas de vocabulário saem da CALLIOPE (`/api/palavras/exemplos` e
+  `/api/palavras/validar`); sem ela, o quiz fica só com as outras.
 - Em aberto: de onde vêm as perguntas de anime, Pokémon e jogos. Opções:
   base própria curada (JSON no repositório) ou geração pela GAIA na hora.
 

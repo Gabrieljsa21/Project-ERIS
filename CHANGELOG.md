@@ -7,6 +7,21 @@ Histórico de alto nível do que muda no ERIS, por versão. Ver
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-04
+
+### Adicionado
+
+- **Stop (adedanha) em grupo:** `/stop jogar` sorteia a letra e cinco
+  categorias e abre a rodada com o tempo correndo na mensagem. Cada jogador
+  responde em privado pelo botão "Responder"; quem preencheu tudo pode
+  apertar "Stop". Depois vem a revisão de 60 s, em que os jogadores recusam
+  respostas ou aceitam as dúvidas por voto da maioria, e o placar: 10 pontos
+  por resposta única, 5 por repetida. `/stop ranking` mostra o ranking da
+  semana no servidor.
+- **CALLIOPE opcional:** com ela no ar, a base de palavras corrige as
+  respostas, mostra exemplos no placar e aprende as dúvidas aprovadas no
+  voto. Sem ela, o jogo roda igual, com a correção só pela letra e pelo voto.
+
 ## [0.6.1] - 2026-11-15
 
 ### Alterado
