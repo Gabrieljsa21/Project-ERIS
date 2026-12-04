@@ -7,6 +7,16 @@ Histórico de alto nível do que muda no ERIS, por versão. Ver
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-04
+
+### Adicionado
+
+- **Config do Stop pela GAIA:** `GET /stop_config/<guild_id>` devolve a
+  configuração do servidor e as opções (tempos, revisões e categorias);
+  `POST /stop_config` grava só o que é válido e devolve o que passou a valer.
+  A aba Stop da janela do Discord na GAIA (0.113.0) usa essas rotas; o
+  `/stop config` no Discord continua igual.
+
 ## [0.8.0] - 2026-12-04
 
 ### Adicionado

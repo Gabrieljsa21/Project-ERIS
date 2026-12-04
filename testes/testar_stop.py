@@ -101,3 +101,11 @@ def testar_semana_iso():
     import datetime
     instante = datetime.datetime(2026, 12, 4, 12).timestamp()
     assert stop.semana_atual(instante) == "2026-W49"
+
+
+def testar_salvar_config_grava_so_o_que_vale(banco):
+    cfg = stop.salvar_config(7, {"tempo": 180, "revisao": 999, "dificeis": 1, "categorias": ["cor", "nome", "time", "fruta", "animal", "zzz"]})
+    assert cfg == {"tempo": 180, "revisao": 60, "dificeis": True, "categorias": ["cor", "nome", "time", "fruta", "animal"]}
+    assert stop.config(7) == cfg
+    opcoes = stop.opcoes_config()
+    assert opcoes["categorias"]["cep"] == "CEP" and opcoes["minimo_categorias"] == 5
