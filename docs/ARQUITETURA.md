@@ -1928,6 +1928,17 @@ Agora o comando não tem parâmetros e só chama `paineis.abrir_fusao`
 (PANDORA 0.3.0), o mesmo caminho do botão "🧬 Fusão" do hub. O PANDORA
 0.3.0 também tem um teste que fixa as assinaturas que este bot importa.
 
+## Categorias novas do Stop (2026-12-04, 0.10.0)
+
+`stop.CATEGORIAS` passou de 12 para 21, com os ids que a CALLIOPE 0.13.0
+criou (cantor, ator, adjetivo, verbo, esporte, carro, novela, game,
+personagem). O padrão de quem nunca configurou é `CATEGORIAS_PADRAO`, as 12
+antigas: o usuário escolheu deixar as novas desmarcadas, porque sem a
+CALLIOPE categorias abertas como Adjetivo e Verbo dependem só do voto.
+Servidor com configuração salva mantém a lista dele. 21 cabe no menu do
+`/stop config` (o Discord aceita até 25 opções); a aba Stop da GAIA recebe a
+lista por `opcoes_config` e não precisou mudar.
+
 ## Config do Stop na ponte HTTP (2026-12-04, 0.9.0)
 
 A janela do Discord na GAIA ganhou a aba Stop, no mesmo desenho da aba

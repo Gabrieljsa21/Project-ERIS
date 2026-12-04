@@ -53,7 +53,21 @@ CATEGORIAS = {
     "filme_serie": "Filme ou série",
     "parte_do_corpo": "Parte do corpo",
     "time": "Time",
+    # CALLIOPE 0.13.0 (pedido do usuário: "Podia ter mais categorias
+    # sugeridas, como cantor/ator, adjetivo"). Ficam fora do padrão: quem
+    # gerencia o servidor liga no /stop config.
+    "cantor": "Cantor ou banda",
+    "ator": "Ator ou atriz",
+    "adjetivo": "Adjetivo",
+    "verbo": "Verbo",
+    "esporte": "Esporte",
+    "carro": "Carro",
+    "novela": "Novela",
+    "game": "Game",
+    "personagem": "Personagem",
 }
+CATEGORIAS_PADRAO = ["nome", "cep", "animal", "fruta", "cor", "marca", "objeto", "profissao", "comida",
+                     "filme_serie", "parte_do_corpo", "time"]
 LETRAS = "ABCDEFGHIJLMNOPRSTUV"
 LETRAS_DIFICEIS = "KQWXYZ"
 CATEGORIAS_POR_RODADA = 5
@@ -63,7 +77,7 @@ COR = 0xD4AF37  # dourado da maçã da ERIS
 
 OPCOES_TEMPO = (60, 90, 120, 180, 300)
 OPCOES_REVISAO = (30, 60, 90)
-CONFIG_PADRAO = {"tempo": 120, "revisao": 60, "dificeis": False, "categorias": list(CATEGORIAS)}
+CONFIG_PADRAO = {"tempo": 120, "revisao": 60, "dificeis": False, "categorias": CATEGORIAS_PADRAO}
 
 # Estados de uma resposta depois da correção.
 VAZIA, LETRA_ERRADA, OK, DUVIDA = "vazia", "letra", "ok", "duvida"
@@ -134,7 +148,7 @@ def sortear_letra(guild_id, dificeis=False, rng=random):
 
 
 def sortear_categorias(ativas=None, rng=random):
-    return rng.sample(list(ativas or CATEGORIAS), CATEGORIAS_POR_RODADA)
+    return rng.sample(list(ativas or CATEGORIAS_PADRAO), CATEGORIAS_POR_RODADA)
 
 
 def corrigir(texto, letra, categoria, validar=None):

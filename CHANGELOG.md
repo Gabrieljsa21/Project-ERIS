@@ -7,6 +7,17 @@ Histórico de alto nível do que muda no ERIS, por versão. Ver
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-04
+
+### Adicionado
+
+- **Mais 9 categorias no Stop:** Cantor ou banda, Ator ou atriz, Adjetivo,
+  Verbo, Esporte, Carro, Novela, Game e Personagem, as mesmas da CALLIOPE
+  0.13.0 (pedido do usuário: "Podia ter mais categorias sugeridas, como
+  cantor/ator, adjetivo"). Vêm desmarcadas: o sorteio continua entre as 12 de
+  antes até quem gerencia o servidor ligar alguma no `/stop config` ou na aba
+  Stop da GAIA.
+
 ## [0.9.0] - 2026-12-04
 
 ### Adicionado
