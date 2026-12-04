@@ -705,9 +705,13 @@ def _registrar_slash_stop(tree):
     grupo = app_commands.Group(name="stop", description="Stop (adedanha) em grupo", guild_only=True)
 
     @grupo.command(name="jogar", description="Começa uma rodada de Stop neste canal")
-    @app_commands.describe(segundos="Tempo para responder (30 a 300)")
-    async def _jogar(interaction: discord.Interaction, segundos: app_commands.Range[int, 30, 300] = 120):
+    @app_commands.describe(segundos="Tempo só desta rodada (30 a 300); sem ele, vale o do /stop config")
+    async def _jogar(interaction: discord.Interaction, segundos: app_commands.Range[int, 30, 300] = None):
         await stop.iniciar(interaction, segundos)
+
+    @grupo.command(name="config", description="Tempo, revisão, letras e categorias do Stop neste servidor")
+    async def _config(interaction: discord.Interaction):
+        await stop.abrir_config(interaction)
 
     @grupo.command(name="ranking", description="Ranking da semana neste servidor")
     async def _ranking(interaction: discord.Interaction):

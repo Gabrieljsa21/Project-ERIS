@@ -18,15 +18,34 @@ def testar_normalizar_ignora_acento_maiuscula_e_espacos():
 
 
 def testar_baralho_passa_por_todas_as_letras_antes_de_repetir():
-    stop._baralhos.pop("g1", None)
+    stop._baralhos.clear()
     rng = random.Random(1)
-    letras = [stop.sortear_letra("g1", rng) for _ in range(len(stop.LETRAS))]
+    letras = [stop.sortear_letra("g1", rng=rng) for _ in range(len(stop.LETRAS))]
     assert sorted(letras) == sorted(stop.LETRAS)
     assert not set(letras) & set("KWXYQZ")
+    total = len(stop.LETRAS + stop.LETRAS_DIFICEIS)
+    dificeis = [stop.sortear_letra("g1", dificeis=True, rng=rng) for _ in range(total)]
+    assert set("KWXYQZ") <= set(dificeis)
+
+
+def testar_letra_nas_duas_formas_e_em_imagem():
+    assert stop.mostrar_letra("I") == "I · i"
+    assert stop.imagem_letra("I")[1:4] == b"PNG"
+
+
+def testar_config_padrao_e_valores_invalidos(banco):
+    assert stop.config(5) == stop.CONFIG_PADRAO
+    db.salvar_config_stop(5, {"tempo": 90, "revisao": 7, "dificeis": True, "categorias": ["cor", "time", "x"]})
+    cfg = stop.config(5)
+    assert cfg["tempo"] == 90 and cfg["revisao"] == 60 and cfg["dificeis"] is True
+    assert cfg["categorias"] == list(stop.CATEGORIAS)  # menos de 5 válidas: volta ao padrão
+    db.salvar_config_stop(5, {"categorias": ["cor", "time", "fruta", "nome", "animal"]})
+    assert stop.config(5)["categorias"] == ["cor", "time", "fruta", "nome", "animal"]
+    assert set(stop.sortear_categorias(stop.config(5)["categorias"])) == {"cor", "time", "fruta", "nome", "animal"}
 
 
 def testar_sorteio_de_categorias_usa_os_ids_da_calliope():
-    categorias = stop.sortear_categorias(random.Random(2))
+    categorias = stop.sortear_categorias(rng=random.Random(2))
     assert len(categorias) == stop.CATEGORIAS_POR_RODADA == 5
     assert set(categorias) <= set(stop.CATEGORIAS)
 

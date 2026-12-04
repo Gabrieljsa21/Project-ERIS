@@ -7,6 +7,27 @@ Histórico de alto nível do que muda no ERIS, por versão. Ver
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-04
+
+### Adicionado
+
+- **`/stop config`:** painel por servidor com o tempo da rodada, o tempo da
+  revisão, as letras difíceis (K, W, X, Y, Q e Z) e as categorias que entram
+  no sorteio (no mínimo 5). Quem não gerencia o servidor só vê. O `segundos`
+  do `/stop jogar` continua valendo para uma rodada só.
+- **Corrigir grafia:** na revisão, o autor de uma dúvida (❓) corrige o que
+  digitou antes de a palavra ir para a base da CALLIOPE. Se a forma corrigida
+  já existe na base, a resposta vira acerto na hora.
+
+### Corrigido
+
+- **Letra I confundida com l:** na fonte do Discord as duas são iguais. A
+  letra agora aparece nas duas formas ("I · i") e numa imagem em Verdana
+  Bold, em que o I tem serifas. O placar diz quando a resposta não começa com
+  a letra.
+- **Dúvida de quem joga sozinho entrava na base:** ela continua valendo ponto,
+  mas só ensina a CALLIOPE quando outro jogador aprova no voto.
+
 ## [0.7.0] - 2026-12-04
 
 ### Adicionado
