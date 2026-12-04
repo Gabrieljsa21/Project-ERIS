@@ -11,6 +11,7 @@ SQLite aqui (mencionado no commit original: "domínios futuros de alta
 cardinalidade... colecionáveis") - hoje esse domínio já cresceu e saiu
 daqui, mas SQLite continua sendo a escolha certa pro núcleo (donos/
 roteamento/auditoria também têm formato relacional, não кv solto)."""
+import json
 import os
 import sqlite3
 from contextlib import contextmanager
@@ -56,6 +57,11 @@ CREATE TABLE IF NOT EXISTS stop_pontos (
     pontos INTEGER NOT NULL DEFAULT 0,
     rodadas INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (guild_id, semana, usuario_id)
+);
+
+CREATE TABLE IF NOT EXISTS stop_config (
+    guild_id TEXT PRIMARY KEY,
+    dados TEXT NOT NULL
 );
 """
 
@@ -277,3 +283,23 @@ def ranking_stop(guild_id, semana, limite=10):
             (str(guild_id), semana, limite),
         ).fetchall()
         return [dict(r) for r in linhas]
+
+
+def obter_config_stop(guild_id):
+    """Configuração do Stop do servidor como foi salva ({} se nunca salva);
+    os padrões e a validação ficam em `eris/core/stop.py::config`."""
+    with conexao() as conn:
+        linha = conn.execute("SELECT dados FROM stop_config WHERE guild_id = ?", (str(guild_id),)).fetchone()
+    try:
+        return json.loads(linha["dados"]) if linha else {}
+    except ValueError:
+        return {}
+
+
+def salvar_config_stop(guild_id, cfg):
+    with conexao() as conn:
+        conn.execute(
+            "INSERT INTO stop_config (guild_id, dados) VALUES (?, ?) "
+            "ON CONFLICT (guild_id) DO UPDATE SET dados = excluded.dados",
+            (str(guild_id), json.dumps(cfg, ensure_ascii=False)),
+        )

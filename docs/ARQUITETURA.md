@@ -1928,6 +1928,32 @@ Agora o comando não tem parâmetros e só chama `paineis.abrir_fusao`
 (PANDORA 0.3.0), o mesmo caminho do botão "🧬 Fusão" do hub. O PANDORA
 0.3.0 também tem um teste que fixa as assinaturas que este bot importa.
 
+## Stop: letra legível, configurações e grafia (2026-12-04, 0.8.0)
+
+- **Letra I e l:** a primeira rodada real sorteou o I, e o jogador leu l,
+  porque na fonte do Discord as duas são iguais e o texto do embed não aceita
+  outra fonte. A letra sai em `letra.png` (`stop.imagem_letra`, Pillow, 160 px,
+  Verdana Bold do Windows, em que o I tem serifas) como miniatura do embed,
+  e o texto mostra as duas formas ("I · i"). A Atkinson Hyperlegible foi a
+  primeira ideia, mas exigiria baixar a fonte; a Verdana já vem no Windows e
+  resolve. Edições da mensagem mantêm o anexo; mensagens novas mandam o
+  arquivo de novo.
+- **`/stop config`:** a tabela `stop_config` guarda um JSON por servidor;
+  `stop.config` completa com os padrões e descarta valores fora das opções
+  (menos de 5 categorias válidas volta para as 12). Altera quem tem
+  "Gerenciar servidor" ou é dono da Galateia; o resto vê o painel sem
+  controles. O baralho de letras é separado por servidor e por "letras
+  difíceis", para trocar a opção não misturar baralhos.
+- **Corrigir grafia:** botão da revisão, só para as dúvidas do próprio autor
+  (no máximo 5, cabe num formulário). A forma nova passa de novo por
+  `corrigir`: se a CALLIOPE conhece, vira acerto; se não começa com a letra, é
+  ignorada. A revisão é redesenhada (menus novos, votos mantidos na rodada).
+  Por isso a revisão agora também aparece para quem joga sozinho, quando há
+  dúvida.
+- **Base da CALLIOPE:** sozinho, a dúvida vale ponto, mas `aceitar` só é
+  chamado com outro jogador aprovando; a primeira simulação mandava qualquer
+  palavra inventada para a base.
+
 ## Stop em grupo (2026-12-04, 0.7.0)
 
 Código em `eris/core/stop.py` (regras puras no topo, testadas em
