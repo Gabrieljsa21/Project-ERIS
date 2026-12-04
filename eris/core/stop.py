@@ -90,7 +90,26 @@ def mostrar_letra(letra):
 def config(guild_id):
     """Configuração do servidor com os padrões preenchidos e valores fora da
     lista descartados (o banco pode ter algo de uma versão antiga)."""
-    salva = db.obter_config_stop(guild_id)
+    return _normalizar_config(db.obter_config_stop(guild_id))
+
+
+def salvar_config(guild_id, cfg):
+    """Grava só o que é válido e devolve a configuração que vale agora. Usada
+    pelo `/stop config` e pela aba Stop da GAIA (`POST /stop_config`)."""
+    cfg = _normalizar_config(cfg)
+    db.salvar_config_stop(guild_id, cfg)
+    return cfg
+
+
+def opcoes_config():
+    """O que a aba Stop da GAIA precisa para montar os controles sem repetir
+    as listas daqui."""
+    return {"tempo": list(OPCOES_TEMPO), "revisao": list(OPCOES_REVISAO),
+            "categorias": {c: nome.split(" (")[0] for c, nome in CATEGORIAS.items()},
+            "minimo_categorias": CATEGORIAS_POR_RODADA}
+
+
+def _normalizar_config(salva):
     cfg = dict(CONFIG_PADRAO)
     if salva.get("tempo") in OPCOES_TEMPO:
         cfg["tempo"] = salva["tempo"]
@@ -586,7 +605,7 @@ class ViewConfig(discord.ui.View):
         if not pode_configurar(interaction.user):
             await interaction.response.send_message("Só quem gerencia o servidor altera.", ephemeral=True)
             return
-        await asyncio.to_thread(db.salvar_config_stop, self.guild_id, self.cfg)
+        self.cfg = await asyncio.to_thread(salvar_config, self.guild_id, self.cfg)
         await interaction.response.edit_message(embed=embed_config(self.cfg, interaction.guild.name, True),
                                                 view=ViewConfig(self.guild_id, self.cfg))
 

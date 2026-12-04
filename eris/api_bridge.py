@@ -111,6 +111,10 @@ class _API(BaseHTTPRequestHandler):
             user_id = self.path[len("/perfil/"):]
             perfil = mensagens.buscar_perfil_discord(user_id, _token_atual())
             self._responder_json(perfil or {})
+        elif self.path.startswith("/stop_config/"):
+            from eris.core import stop
+            guild_id = self.path[len("/stop_config/"):]
+            self._responder_json({"config": stop.config(guild_id), "opcoes": stop.opcoes_config()})
         elif self.path.startswith("/colecao_config/"):
             guild_id = self.path[len("/colecao_config/"):]
             self._responder_json(db.obter_configuracao_colecao(guild_id))
@@ -166,6 +170,13 @@ class _API(BaseHTTPRequestHandler):
             from eris.core import exportador
             ok, resultado = exportador.exportar_canal(corpo.get("channel_id"), _token_atual(), corpo.get("limite_mensagens"))
             self._responder_json({"ok": ok, "resultado": resultado})
+        elif self.path == "/stop_config":
+            from eris.core import stop
+            guild_id = corpo.get("guild_id")
+            if not guild_id or not isinstance(corpo.get("config"), dict):
+                self._responder_json({"ok": False, "erro": "guild_id e config são obrigatórios"}, status=400)
+            else:
+                self._responder_json({"ok": True, "config": stop.salvar_config(guild_id, corpo["config"])})
         elif self.path == "/colecao_config":
             try:
                 db.definir_configuracao_colecao(corpo.get("guild_id"), corpo.get("campo"), corpo.get("valor"))

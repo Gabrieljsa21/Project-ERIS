@@ -1928,6 +1928,16 @@ Agora o comando não tem parâmetros e só chama `paineis.abrir_fusao`
 (PANDORA 0.3.0), o mesmo caminho do botão "🧬 Fusão" do hub. O PANDORA
 0.3.0 também tem um teste que fixa as assinaturas que este bot importa.
 
+## Config do Stop na ponte HTTP (2026-12-04, 0.9.0)
+
+A janela do Discord na GAIA ganhou a aba Stop, no mesmo desenho da aba
+Pandora: o ajuste mora no ERIS e a GAIA é só mais uma tela para ele, porque o
+ERIS precisa funcionar sem a GAIA (o `/stop config` continua). As rotas
+`GET /stop_config/<guild_id>` e `POST /stop_config` passam por
+`stop.config`/`stop.salvar_config`, a mesma validação do painel no Discord, e
+o GET manda junto `stop.opcoes_config()` para a GAIA não repetir a lista de
+categorias e tempos.
+
 ## Stop: letra legível, configurações e grafia (2026-12-04, 0.8.0)
 
 - **Letra I e l:** a primeira rodada real sorteou o I, e o jogador leu l,
