@@ -38,7 +38,7 @@ def testar_config_padrao_e_valores_invalidos(banco):
     db.salvar_config_stop(5, {"tempo": 90, "revisao": 7, "dificeis": True, "categorias": ["cor", "time", "x"]})
     cfg = stop.config(5)
     assert cfg["tempo"] == 90 and cfg["revisao"] == 60 and cfg["dificeis"] is True
-    assert cfg["categorias"] == list(stop.CATEGORIAS)  # menos de 5 válidas: volta ao padrão
+    assert cfg["categorias"] == stop.CATEGORIAS_PADRAO  # menos de 5 válidas: volta ao padrão
     db.salvar_config_stop(5, {"categorias": ["cor", "time", "fruta", "nome", "animal"]})
     assert stop.config(5)["categorias"] == ["cor", "time", "fruta", "nome", "animal"]
     assert set(stop.sortear_categorias(stop.config(5)["categorias"])) == {"cor", "time", "fruta", "nome", "animal"}
@@ -109,3 +109,11 @@ def testar_salvar_config_grava_so_o_que_vale(banco):
     assert stop.config(7) == cfg
     opcoes = stop.opcoes_config()
     assert opcoes["categorias"]["cep"] == "CEP" and opcoes["minimo_categorias"] == 5
+
+
+def testar_categorias_novas_ficam_fora_do_padrao(banco):
+    novas = {"cantor", "ator", "adjetivo", "verbo", "esporte", "carro", "novela", "game", "personagem"}
+    assert novas <= set(stop.CATEGORIAS) and not novas & set(stop.CONFIG_PADRAO["categorias"])
+    cfg = stop.salvar_config(8, {"categorias": ["cantor", "ator", "adjetivo", "verbo", "game"]})
+    assert cfg["categorias"] == ["cantor", "ator", "adjetivo", "verbo", "game"]
+    assert len(stop.opcoes_config()["categorias"]) == 21  # cabe no menu do Discord (até 25)
