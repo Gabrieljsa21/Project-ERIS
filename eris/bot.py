@@ -17,7 +17,7 @@ import discord
 from discord import app_commands
 
 from eris import db
-from eris.core import mensagens, moderacao, musica, seguranca, thoth, voz_call
+from eris.core import mensagens, moderacao, musica, seguranca, stop, thoth, voz_call
 from eris.integrations import gaia_webhook
 
 # 🔥 Gatilho por menção pros 3 modos de voz (portado de discord_bot.py,
@@ -699,6 +699,24 @@ def _registrar_slash_caos(tree):
     tree.add_command(_caos)
 
 
+def _registrar_slash_stop(tree):
+    """Stop (adedanha) em grupo, só no papel "principal" (onde fica o
+    `eris.db` do ranking). Regras e fluxo em `eris/core/stop.py`."""
+    grupo = app_commands.Group(name="stop", description="Stop (adedanha) em grupo", guild_only=True)
+
+    @grupo.command(name="jogar", description="Começa uma rodada de Stop neste canal")
+    @app_commands.describe(segundos="Tempo para responder (30 a 300)")
+    async def _jogar(interaction: discord.Interaction, segundos: app_commands.Range[int, 30, 300] = 120):
+        await stop.iniciar(interaction, segundos)
+
+    @grupo.command(name="ranking", description="Ranking da semana neste servidor")
+    async def _ranking(interaction: discord.Interaction):
+        embed = await asyncio.to_thread(stop.embed_ranking, interaction.guild.id, interaction.guild.name)
+        await interaction.response.send_message(embed=embed)
+
+    tree.add_command(grupo)
+
+
 async def iniciar_bot(token, papel="principal"):
     """Sobe o bot e fica ouvindo DMs e canais de servidor até o processo
     encerrar. Não bloqueia quem chamou além do próprio `await` - use
@@ -744,6 +762,7 @@ async def iniciar_bot(token, papel="principal"):
         from eris import comandos_pandora
         comandos_pandora.registrar(tree)
         _registrar_slash_lista_desejo(tree)
+        _registrar_slash_stop(tree)
         # 🔥 Busca síncrona de boot (2026-09-17) - se a GAIA estiver fora do
         # ar agora, sobe sem esses slash commands nessa sessão (reiniciar o
         # ERIS depois dela subir resolve, ver gaia_webhook.obter_comandos_gaia).

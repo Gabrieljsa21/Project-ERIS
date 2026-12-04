@@ -1928,6 +1928,35 @@ Agora o comando não tem parâmetros e só chama `paineis.abrir_fusao`
 (PANDORA 0.3.0), o mesmo caminho do botão "🧬 Fusão" do hub. O PANDORA
 0.3.0 também tem um teste que fixa as assinaturas que este bot importa.
 
+## Stop em grupo (2026-12-04, 0.7.0)
+
+Código em `eris/core/stop.py` (regras puras no topo, testadas em
+`testes/testar_stop.py`; formulário, menus e condução da rodada embaixo) e
+`eris/integrations/calliope.py`. Registrado só no papel "principal", porque o
+ranking fica no `eris.db` (tabela `stop_pontos`, uma linha por servidor,
+semana ISO e jogador).
+
+- **Funciona sozinho.** Regra do usuário: cada projeto roda sem os outros, e o
+  vínculo é um extra. O ERIS sorteia a letra (baralho por servidor, sem K, W,
+  X, Y, Q e Z) e as categorias por conta própria e nunca sobe a CALLIOPE. Ele
+  consulta `/api/saude` com 1 s de espera; sem resposta, corrige só pela letra
+  e deixa o resto para o voto.
+- **Contrato com a CALLIOPE** (combinado com a sessão dela em 2026-12-04):
+  `GET /api/palavras/validar` devolve `motivo` (ok, letra ou desconhecida) e
+  `forma` sempre (a grafia da base com "ok"); `GET /api/palavras/exemplos` vem
+  em ordem aleatória; `POST /api/palavras/aceitar` ensina a palavra aprovada
+  no voto. Os ids das 12 categorias são os mesmos dos dois lados. Falha numa
+  chamada no meio da rodada vale como "ok".
+- **Cinco categorias por rodada:** o formulário (modal) do Discord aceita no
+  máximo cinco campos.
+- **Voto:** decide a maioria dos outros jogadores; o autor não vota na própria
+  resposta. Resposta válida só cai com mais da metade recusando (empate
+  mantém); dúvida só entra com mais da metade aceitando. Jogando sozinho, não
+  há revisão e a dúvida vale. Cada menu mostra no máximo 25 respostas (teto do
+  Discord).
+- **Repetidas** comparam a `forma` sem acento, maiúscula nem espaço extra.
+- A rodada vive só na memória: reiniciar o ERIS no meio perde a rodada.
+
 ## Perguntas de confirmação do THOTH (2026-11-14, 0.6.0)
 
 Mesmo desenho da aprovação de respostas: o ERIS só desenha os botões e repassa a escolha; quem decide o que perguntar e quando é o THOTH, e quem entrega é a GAIA. `BotaoPerguntaThoth` (`thothp:<id>:<índice>`, até 5 opções numa fileira) é registrado com `add_dynamic_items` junto do `BotaoThoth`. Os rótulos ficam em `data/thoth_perguntas.json` (podados em 7 dias) para a mensagem ser redesenhada com os botões desligados depois da resposta, mesmo após um reinício.

@@ -47,6 +47,16 @@ CREATE TABLE IF NOT EXISTS auditoria_moderacao (
     guild_id TEXT,
     detalhe TEXT
 );
+
+CREATE TABLE IF NOT EXISTS stop_pontos (
+    guild_id TEXT NOT NULL,
+    semana TEXT NOT NULL,
+    usuario_id TEXT NOT NULL,
+    nome TEXT NOT NULL,
+    pontos INTEGER NOT NULL DEFAULT 0,
+    rodadas INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (guild_id, semana, usuario_id)
+);
 """
 
 # 🔥 Valores padrão de config_roteamento (2026-08-24) - mesmo default de sempre
@@ -240,3 +250,30 @@ def listar_auditoria(limite=50):
         ).fetchall()
         return [dict(r) for r in linhas]
 
+
+
+# --------------------------------------------------------------------------
+# Ranking semanal do Stop em grupo (eris/core/stop.py)
+# --------------------------------------------------------------------------
+
+def somar_pontos_stop(guild_id, semana, totais):
+    """`totais`: {jogador_id: (nome, pontos)} de uma rodada; soma no ranking
+    da semana e conta mais uma rodada para cada jogador."""
+    with conexao() as conn:
+        conn.executemany(
+            "INSERT INTO stop_pontos (guild_id, semana, usuario_id, nome, pontos, rodadas) "
+            "VALUES (?, ?, ?, ?, ?, 1) "
+            "ON CONFLICT (guild_id, semana, usuario_id) DO UPDATE SET "
+            "nome = excluded.nome, pontos = pontos + excluded.pontos, rodadas = rodadas + 1",
+            [(str(guild_id), semana, str(j), nome, pontos) for j, (nome, pontos) in totais.items()],
+        )
+
+
+def ranking_stop(guild_id, semana, limite=10):
+    with conexao() as conn:
+        linhas = conn.execute(
+            "SELECT nome, pontos, rodadas FROM stop_pontos WHERE guild_id = ? AND semana = ? "
+            "ORDER BY pontos DESC, rodadas ASC LIMIT ?",
+            (str(guild_id), semana, limite),
+        ).fetchall()
+        return [dict(r) for r in linhas]
