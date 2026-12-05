@@ -7,6 +7,11 @@ Histórico de alto nível do que muda no ERIS, por versão. Ver
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-05
+
+### Adicionado
+- **DM com etiqueta**: `/notificar_donos` e `/notificar_donos_pergunta` aceitam `etiqueta`, e a rota nova `POST /apagar_etiqueta` apaga todas as DMs dessa etiqueta. A GAIA usa com os lembretes de água, que somem do chat quando você bebe ou quando chega o próximo.
+
 ## [0.10.0] - 2026-12-04
 
 ### Adicionado

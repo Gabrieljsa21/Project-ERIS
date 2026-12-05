@@ -136,8 +136,13 @@ class _API(BaseHTTPRequestHandler):
         elif self.path == "/notificar_donos":
             _rodar_no_loop_do_bot(mensagens.notificar_donos(
                 corpo.get("donos_ids", []), corpo.get("texto", ""), _arquivos_de_json(corpo.get("arquivos")),
+                etiqueta=corpo.get("etiqueta") or None,
             ))
             self._responder_ok()
+        elif self.path == "/apagar_etiqueta":
+            # {"etiqueta": "agua"}: apaga as DMs mandadas com essa etiqueta (lembrete resolvido)
+            apagadas = _rodar_no_loop_do_bot(mensagens.apagar_etiqueta(str(corpo.get("etiqueta") or "")))
+            self._responder_json({"ok": True, "apagadas": apagadas or 0})
         elif self.path == "/notificar_donos_com_botoes":
             self._notificar_donos_com_botoes(corpo)
         elif self.path == "/notificar_donos_pergunta":
@@ -221,6 +226,7 @@ class _API(BaseHTTPRequestHandler):
         thoth.registrar_pergunta(pergunta_id, opcoes)
         entregues = _rodar_no_loop_do_bot(mensagens.notificar_donos_com_view(
             donos_ids, texto, lambda: thoth.ViewPerguntaThoth(pergunta_id, opcoes),
+            etiqueta=corpo.get("etiqueta") or None,
         ))
         if entregues is None:
             self._responder_json({"ok": False, "erro": "Bot do ERIS ainda não conectou."}, status=503)

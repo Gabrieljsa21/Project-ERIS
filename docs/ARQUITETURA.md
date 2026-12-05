@@ -8,6 +8,10 @@ própria `processar_ia` da GAIA como parâmetro, e slash commands/Intérprete/
 Tutora chamavam ações reais direto de dentro do mesmo arquivo. Esta extração
 teve que desenhar essa fronteira do zero, não só mover código.
 
+## DM com etiqueta para apagar depois (2026-12-05, 0.11.0)
+
+Pedido do usuário: o chat com a GAIA no Discord estava poluído (uns 60 avisos por dia, metade de água). Quem manda põe `etiqueta` na DM (`notificar_donos`, `notificar_donos_com_view`) e o ERIS guarda os objetos das mensagens em `mensagens._por_etiqueta`; `POST /apagar_etiqueta` apaga todas as daquela etiqueta. Fica só na memória: depois de reiniciar o ERIS, as antigas continuam no chat (o custo de gravar em disco não compensa para lembrete).
+
 ## Fronteira de responsabilidade
 
 O ERIS executa tudo que exige conhecer a API/permissões/funcionamento

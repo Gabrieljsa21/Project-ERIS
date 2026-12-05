@@ -67,26 +67,52 @@ def lotes_arquivos(arquivos):
     return lotes
 
 
+# Mensagens com etiqueta (2026-12-05, pedido do usuário: o chat com a GAIA no Discord estava
+# poluído de lembretes de água). Quem manda põe uma etiqueta ("agua") e depois pede para
+# apagar todas as dela: o lembrete some quando é resolvido ou quando chega o próximo.
+# Só na memória: depois de um reinício do ERIS as antigas ficam no chat.
+_por_etiqueta: dict[str, list] = {}
+
+
+def _guardar(etiqueta, mensagem):
+    if etiqueta and mensagem is not None:
+        _por_etiqueta.setdefault(etiqueta, []).append(mensagem)
+
+
+async def apagar_etiqueta(etiqueta):
+    """Apaga as mensagens guardadas com essa etiqueta. Devolve quantas apagou."""
+    apagadas = 0
+    for mensagem in _por_etiqueta.pop(etiqueta, []):
+        try:
+            await mensagem.delete()
+            apagadas += 1
+        except Exception as e:      # já apagada à mão, ou sem permissão
+            print(f" [ERIS] Não apagou a mensagem da etiqueta {etiqueta}: {e}")
+    return apagadas
+
+
 async def _enviar_blocos_e_arquivos(enviar, blocos, lotes):
     """Manda `blocos` de texto e `lotes` de arquivos através de `enviar`
     (`usuario.send`/`canal.send`) - o PRIMEIRO lote de arquivos vai JUNTO do
     ÚLTIMO bloco de texto, na MESMA mensagem, em vez de virar uma mensagem
-    exclusiva só pro anexo."""
+    exclusiva só pro anexo. Devolve as mensagens enviadas."""
+    enviadas = []
     if blocos and lotes:
         for bloco in blocos[:-1]:
-            await enviar(bloco)
+            enviadas.append(await enviar(bloco))
         primeiro_lote = [discord.File(io.BytesIO(dado), filename=nome) for nome, dado in lotes[0]]
-        await enviar(blocos[-1], files=primeiro_lote)
+        enviadas.append(await enviar(blocos[-1], files=primeiro_lote))
         lotes = lotes[1:]
     else:
         for bloco in blocos:
-            await enviar(bloco)
+            enviadas.append(await enviar(bloco))
     for lote in lotes:
         arquivos_discord = [discord.File(io.BytesIO(dado), filename=nome) for nome, dado in lote]
-        await enviar(files=arquivos_discord)
+        enviadas.append(await enviar(files=arquivos_discord))
+    return enviadas
 
 
-async def notificar_donos(donos_ids, texto, arquivos=None):
+async def notificar_donos(donos_ids, texto, arquivos=None, etiqueta=None):
     """Manda uma DM PROATIVA pra cada ID de dono. Silencioso se o bot ainda
     não conectou. Cada dono é tentado independente - um falhar (bloqueou o
     bot, ID errado) não impede os outros."""
@@ -97,12 +123,13 @@ async def notificar_donos(donos_ids, texto, arquivos=None):
     for id_ in donos_ids:
         try:
             usuario = await _client_atual.fetch_user(int(id_))
-            await _enviar_blocos_e_arquivos(usuario.send, blocos, lotes)
+            for mensagem in await _enviar_blocos_e_arquivos(usuario.send, blocos, lotes):
+                _guardar(etiqueta, mensagem)
         except Exception as e:
             print(f" [ERIS] Falha ao notificar dono {id_} proativamente: {e}")
 
 
-async def notificar_donos_com_view(donos_ids, texto, criar_view):
+async def notificar_donos_com_view(donos_ids, texto, criar_view, etiqueta=None):
     """Irmã de `notificar_donos` com botões (2026-11-13, aprovação do THOTH).
     Texto acima do limite do Discord vai em mais de uma mensagem e os botões
     só na última. `criar_view` monta uma view nova por dono (a mesma instância
@@ -116,8 +143,8 @@ async def notificar_donos_com_view(donos_ids, texto, criar_view):
         try:
             usuario = await _client_atual.fetch_user(int(id_))
             for bloco in blocos[:-1]:
-                await usuario.send(bloco)
-            await usuario.send(blocos[-1], view=criar_view())
+                _guardar(etiqueta, await usuario.send(bloco))
+            _guardar(etiqueta, await usuario.send(blocos[-1], view=criar_view()))
             entregues += 1
         except Exception as e:
             print(f" [ERIS] Falha ao mandar a DM com botões ao dono {id_}: {e}")
