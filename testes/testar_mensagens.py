@@ -31,3 +31,38 @@ def testar_lotes_respeitam_bytes_e_anexo_grande_vai_sozinho():
 def testar_nome_canal_valido():
     assert nome_canal_valido("  Notícias / Jogos!! ") == "notícias-jogos"
     assert nome_canal_valido("???") == "geral"
+
+
+def testar_etiqueta_apaga_so_as_dela(monkeypatch):
+    import asyncio
+
+    from eris.core import mensagens
+
+    class Mensagem:
+        def __init__(self):
+            self.apagada = False
+
+        async def delete(self):
+            self.apagada = True
+
+    class Usuario:
+        def __init__(self):
+            self.enviadas = []
+
+        async def send(self, *args, **kwargs):
+            self.enviadas.append(Mensagem())
+            return self.enviadas[-1]
+
+    usuario = Usuario()
+
+    class Cliente:
+        async def fetch_user(self, _id):
+            return usuario
+
+    monkeypatch.setattr(mensagens, "_client_atual", Cliente())
+    monkeypatch.setattr(mensagens, "_por_etiqueta", {})
+    asyncio.run(mensagens.notificar_donos(["1"], "água", etiqueta="agua"))
+    asyncio.run(mensagens.notificar_donos(["1"], "outra coisa"))
+    assert asyncio.run(mensagens.apagar_etiqueta("agua")) == 1
+    assert [m.apagada for m in usuario.enviadas] == [True, False]
+    assert asyncio.run(mensagens.apagar_etiqueta("agua")) == 0
