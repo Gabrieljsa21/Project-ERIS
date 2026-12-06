@@ -62,12 +62,18 @@ uv sync --group dev
 - **CALLIOPE:** quando está no ar, corrige as respostas do Stop pela base de palavras dela. Sem ela, o Stop valida por voto do grupo.
 - **PANDORA:** acrescenta o colecionador de personagens, incluindo rolls, claims, afinidade, loja, party, batalhas e eventos.
 
+## Logs
+
+O ERIS grava um arquivo por dia, `AAAA-MM-DD.log`, em `logs/` na raiz do repositório (fora do git), com 30 dias de retenção. As duas instâncias escrevem no mesmo arquivo, e os supervisores usam `logs/watchdog_principal.log` e `logs/watchdog_musica.log`. A pasta ainda não segue `%LOCALAPPDATA%\Ecossistema\ERIS\Logs\`, destino previsto pelo padrão do ecossistema.
+
 ## Documentação
 
+- [Funcionalidades](docs/FUNCIONALIDADES.md)
 - [Arquitetura](docs/ARQUITETURA.md)
 - [Pendências](docs/TODO.md)
 - [Histórico de versões](CHANGELOG.md)
-- [Padrão de documentação](docs/PADRAO_DOCUMENTACAO.md)
+- [Instruções para o Claude](CLAUDE.md)
+- [Padrão dos projetos do ecossistema](../Project-GAIA/docs/PADRAO_PROJETOS.md)
 
 ## Situação atual
 

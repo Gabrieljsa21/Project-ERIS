@@ -1,8 +1,6 @@
 # TODO - Project ERIS
 
-Mesma regra da GAIA (`Project G.A.I.A/assistant/docs/TODO.md`): item
-concluído sai daqui e vira `CHANGELOG.md`/`ARQUITETURA.md`, nunca fica
-marcado como ✅ neste arquivo.
+Só pendências. Item concluído sai daqui e vai para o `CHANGELOG.md` (e para o `ARQUITETURA.md`, se for decisão técnica).
 
 ## Pendências conhecidas (da extração de 2026-08-24)
 
