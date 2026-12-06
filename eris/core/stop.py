@@ -21,7 +21,14 @@ Fluxo de uma rodada (`/stop jogar`):
    semanal do servidor (`db.somar_pontos_stop`).
 
 `/stop config` ajusta tempo, revisão, letras difíceis e categorias por
-servidor (`db.salvar_config_stop`); só quem gerencia o servidor altera.
+servidor (`db.salvar_config_stop`); só quem gerencia o servidor altera. O
+servidor pode criar até três categorias próprias, que só o voto corrige
+(a CALLIOPE não as conhece).
+
+Partida (0.12.0): `/stop jogar rodadas:N` encadeia N rodadas; o placar de
+cada uma traz o acumulado e o botão "Próxima rodada" (ou "Jogar de novo" no
+fim). Quando a semana vira, o ERIS posta o pódio da semana anterior no
+último canal onde o servidor jogou (`vigiar_campeoes`).
 
 A rodada vive só na memória: um reinício no meio perde a rodada em curso."""
 import asyncio
@@ -77,7 +84,12 @@ COR = 0xD4AF37  # dourado da maçã da ERIS
 
 OPCOES_TEMPO = (60, 90, 120, 180, 300)
 OPCOES_REVISAO = (30, 60, 90)
-CONFIG_PADRAO = {"tempo": 120, "revisao": 60, "dificeis": False, "categorias": CATEGORIAS_PADRAO}
+CONFIG_PADRAO = {"tempo": 120, "revisao": 60, "dificeis": False, "categorias": CATEGORIAS_PADRAO,
+                 "proprias": {}}
+MAX_PROPRIAS = 3  # 21 da CALLIOPE + 3 cabem no menu de 25 opções do Discord
+MAX_NOME_PROPRIA = 30
+MAX_RODADAS = 10
+SEGUNDOS_PLACAR = 900  # quanto tempo o botão "Próxima rodada" fica valendo
 
 # Estados de uma resposta depois da correção.
 VAZIA, LETRA_ERRADA, OK, DUVIDA = "vazia", "letra", "ok", "duvida"
@@ -109,17 +121,31 @@ def config(guild_id):
 
 def salvar_config(guild_id, cfg):
     """Grava só o que é válido e devolve a configuração que vale agora. Usada
-    pelo `/stop config` e pela aba Stop da GAIA (`POST /stop_config`)."""
+    pelo `/stop config` e pela aba Stop da GAIA (`POST /stop_config`). Sem a
+    chave "proprias" (a GAIA não edita categorias próprias), ficam as salvas."""
+    if "proprias" not in cfg:
+        cfg = {**cfg, "proprias": config(guild_id)["proprias"]}
     cfg = _normalizar_config(cfg)
     db.salvar_config_stop(guild_id, cfg)
     return cfg
 
 
-def opcoes_config():
+def nome_categoria(categoria, cfg=None, curto=False):
+    nome = CATEGORIAS.get(categoria) or (cfg or {}).get("proprias", {}).get(categoria, categoria)
+    return nome.split(" (")[0] if curto else nome
+
+
+def todas_categorias(cfg):
+    """Ids das categorias que o servidor pode ligar: as da CALLIOPE e as próprias."""
+    return list(CATEGORIAS) + list(cfg.get("proprias", {}))
+
+
+def opcoes_config(cfg=None):
     """O que a aba Stop da GAIA precisa para montar os controles sem repetir
-    as listas daqui."""
+    as listas daqui (com as categorias próprias do servidor, se houver)."""
+    cfg = cfg or CONFIG_PADRAO
     return {"tempo": list(OPCOES_TEMPO), "revisao": list(OPCOES_REVISAO),
-            "categorias": {c: nome.split(" (")[0] for c, nome in CATEGORIAS.items()},
+            "categorias": {c: nome_categoria(c, cfg, curto=True) for c in todas_categorias(cfg)},
             "minimo_categorias": CATEGORIAS_POR_RODADA}
 
 
@@ -130,10 +156,39 @@ def _normalizar_config(salva):
     if salva.get("revisao") in OPCOES_REVISAO:
         cfg["revisao"] = salva["revisao"]
     cfg["dificeis"] = bool(salva.get("dificeis", False))
-    categorias = [c for c in salva.get("categorias") or [] if c in CATEGORIAS]
+    proprias = {}
+    for categoria, nome in (salva.get("proprias") or {}).items():
+        nome = " ".join(str(nome).split())[:MAX_NOME_PROPRIA]
+        if str(categoria).startswith("p_") and nome and len(proprias) < MAX_PROPRIAS:
+            proprias[categoria] = nome
+    cfg["proprias"] = proprias
+    categorias = [c for c in salva.get("categorias") or [] if c in CATEGORIAS or c in proprias]
     if len(categorias) >= CATEGORIAS_POR_RODADA:
         cfg["categorias"] = categorias
     return cfg
+
+
+def definir_proprias(cfg, nomes):
+    """Troca as categorias próprias pelos `nomes` (vazios saem). As novas já
+    entram ligadas; as que saíram deixam a lista, completada com as padrão
+    se ficar abaixo do mínimo."""
+    proprias = {}
+    for nome in nomes:
+        nome = " ".join((nome or "").split())[:MAX_NOME_PROPRIA]
+        if not nome:
+            continue
+        categoria = "p_" + normalizar(nome).replace(" ", "_")
+        if categoria not in proprias and len(proprias) < MAX_PROPRIAS:
+            proprias[categoria] = nome
+    antigas = cfg.get("proprias", {})
+    categorias = [c for c in cfg["categorias"] if c in CATEGORIAS or c in proprias]
+    categorias += [c for c in proprias if c not in antigas and c not in categorias]
+    for padrao in CATEGORIAS_PADRAO:
+        if len(categorias) >= CATEGORIAS_POR_RODADA:
+            break
+        if padrao not in categorias:
+            categorias.append(padrao)
+    return _normalizar_config({**cfg, "proprias": proprias, "categorias": categorias})
 
 
 def sortear_letra(guild_id, dificeis=False, rng=random):
@@ -210,6 +265,35 @@ def semana_atual(agora=None):
     return f"{ano}-W{semana:02d}"
 
 
+def semana_anterior(agora=None):
+    return semana_atual((agora if agora is not None else time.time()) - 7 * 86400)
+
+
+class Partida:
+    """Sequência de rodadas de `/stop jogar rodadas:N`, com o placar acumulado."""
+
+    def __init__(self, total=1, segundos=None):
+        self.total = max(1, min(int(total or 1), MAX_RODADAS))
+        self.segundos = segundos
+        self.atual = 0
+        self.totais = {}  # jogador_id -> [nome, pontos]
+
+    @property
+    def acabou(self):
+        return self.atual >= self.total
+
+    def somar(self, totais):
+        """`totais`: {jogador_id: (nome, pontos)} de uma rodada."""
+        for jogador, (nome, pontos) in totais.items():
+            registro = self.totais.setdefault(jogador, [nome, 0])
+            registro[0] = nome
+            registro[1] += pontos
+
+    def classificacao(self):
+        """[(pontos, nome)] do maior para o menor."""
+        return sorted(((pts, nome) for nome, pts in self.totais.values()), key=lambda t: (-t[0], t[1]))
+
+
 # --------------------------------------------------------------------------
 # Imagem da letra
 # --------------------------------------------------------------------------
@@ -249,13 +333,15 @@ def _arquivo_letra(letra):
 # --------------------------------------------------------------------------
 
 class Rodada:
-    def __init__(self, guild_id, canal, iniciador_id, segundos=None, cfg=None):
+    def __init__(self, guild_id, canal, iniciador_id, segundos=None, cfg=None, partida=None):
         cfg = cfg or CONFIG_PADRAO
         self.guild_id = guild_id
         self.canal = canal
         self.iniciador_id = iniciador_id
+        self.partida = partida or Partida()
         self.letra = sortear_letra(guild_id, cfg["dificeis"])
         self.categorias = sortear_categorias(cfg["categorias"])
+        self.nomes_categorias = {c: nome_categoria(c, cfg) for c in self.categorias}
         self.segundos = segundos or cfg["tempo"]
         self.segundos_revisao = cfg["revisao"]
         self.fim = int(time.time()) + self.segundos
@@ -277,10 +363,18 @@ class Rodada:
     def chaves(self, estado, jogador_id=None):
         return [k for k, (e, _f) in self.correcao.items() if e == estado and jogador_id in (None, k[0])]
 
+    def nome(self, categoria, curto=False):
+        nome = self.nomes_categorias[categoria]
+        return nome.split(" (")[0] if curto else nome
+
+    def titulo(self):
+        contagem = f" · {self.partida.atual}/{self.partida.total}" if self.partida.total > 1 else ""
+        return f"STOP · Letra {mostrar_letra(self.letra)}{contagem}"
+
     def embed_abertura(self):
-        embed = discord.Embed(title=f"STOP · Letra {mostrar_letra(self.letra)}", color=COR)
+        embed = discord.Embed(title=self.titulo(), color=COR)
         embed.set_thumbnail(url=f"attachment://{ARQUIVO_LETRA}")
-        embed.description = "\n".join(f"• {CATEGORIAS[c]}" for c in self.categorias)
+        embed.description = "\n".join(f"• {self.nome(c)}" for c in self.categorias)
         rodape = f"Termina <t:{self.fim}:R>" if self.aberta else "Rodada encerrada"
         embed.add_field(name="Tempo", value=rodape, inline=True)
         embed.add_field(name="Jogadores", value=str(len(self.respostas)), inline=True)
@@ -294,7 +388,7 @@ class _ModalRespostas(discord.ui.Modal):
         anteriores = rodada.respostas.get(jogador_id, {})
         self.campos = {}
         for categoria in rodada.categorias:
-            campo = discord.ui.TextInput(label=CATEGORIAS[categoria], required=False, max_length=40,
+            campo = discord.ui.TextInput(label=rodada.nome(categoria), required=False, max_length=40,
                                          default=anteriores.get(categoria) or None)
             self.campos[categoria] = campo
             self.add_item(campo)
@@ -339,7 +433,7 @@ class ViewAbertura(discord.ui.View):
 def _rotulo(rodada, chave):
     jogador_id, categoria = chave
     _estado, forma = rodada.correcao[chave]
-    return f"{CATEGORIAS[categoria].split(' (')[0]}: {forma} ({rodada.nomes[jogador_id]})"[:100]
+    return f"{rodada.nome(categoria, curto=True)}: {forma} ({rodada.nomes[jogador_id]})"[:100]
 
 
 class _MenuVoto(discord.ui.Select):
@@ -378,7 +472,7 @@ class _ModalGrafia(discord.ui.Modal):
         self.rodada = rodada
         self.campos = {}
         for chave in chaves[:5]:
-            campo = discord.ui.TextInput(label=CATEGORIAS[chave[1]], max_length=40,
+            campo = discord.ui.TextInput(label=rodada.nome(chave[1]), max_length=40,
                                          default=rodada.correcao[chave][1])
             self.campos[chave] = campo
             self.add_item(campo)
@@ -387,13 +481,13 @@ class _ModalGrafia(discord.ui.Modal):
         if self.rodada.revisao_encerrada.is_set():
             await interaction.response.send_message("A revisão já acabou.", ephemeral=True)
             return
-        validar = calliope.validar if self.rodada.com_calliope else None
         recusadas = []
         for (jogador, categoria), campo in self.campos.items():
             novo = " ".join(campo.value.split())
             if novo == self.rodada.correcao[(jogador, categoria)][1]:
                 continue
-            estado, forma = await asyncio.to_thread(corrigir, novo, self.rodada.letra, categoria, validar)
+            estado, forma = await asyncio.to_thread(corrigir, novo, self.rodada.letra, categoria,
+                                                    _validador(self.rodada, categoria))
             if estado in (OK, DUVIDA):
                 self.rodada.correcao[(jogador, categoria)] = (estado, forma)
             else:
@@ -450,8 +544,22 @@ def _marca(estado, vale, final):
     return "❓" if estado == DUVIDA and not final else "❌"
 
 
+def _validador(rodada, categoria):
+    """`calliope.validar` só para as categorias que a CALLIOPE conhece."""
+    return calliope.validar if rodada.com_calliope and categoria in CATEGORIAS else None
+
+
+MEDALHAS = ["🥇", "🥈", "🥉"]
+
+
+def _linhas_classificacao(itens):
+    """`itens`: [(pontos, nome, extra)] já em ordem."""
+    return "\n".join(f"{MEDALHAS[i] if i < 3 else f'{i + 1}.'} **{nome}** · {pts} pts{extra}"
+                     for i, (pts, nome, extra) in enumerate(itens))
+
+
 def _embed_correcao(rodada, final, pontos=None, exemplos=None):
-    titulo = f"STOP · Letra {mostrar_letra(rodada.letra)} · " + ("Placar" if final else "Revisão")
+    titulo = rodada.titulo() + (" · Placar" if final else " · Revisão")
     embed = discord.Embed(title=titulo, color=COR)
     embed.set_thumbnail(url=f"attachment://{ARQUIVO_LETRA}")
     jogadores = list(rodada.respostas)
@@ -467,10 +575,15 @@ def _embed_correcao(rodada, final, pontos=None, exemplos=None):
             linhas.append(f"{_marca(estado, vale, final)} {rodada.nomes[jogador]}: {forma or '—'}{sufixo}")
         if final and exemplos and exemplos.get(categoria):
             linhas.append(f"*Exemplos: {', '.join(exemplos[categoria])}*")
-        embed.add_field(name=CATEGORIAS[categoria], value="\n".join(linhas)[:1024], inline=False)
+        embed.add_field(name=rodada.nome(categoria), value="\n".join(linhas)[:1024], inline=False)
     if final:
         totais = sorted(((sum((pontos or {}).get(j, {}).values()), j) for j in jogadores), reverse=True)
-        embed.add_field(name="Total", value="\n".join(f"**{t}** {rodada.nomes[j]}" for t, j in totais), inline=False)
+        embed.add_field(name="Rodada", value="\n".join(f"**{t}** {rodada.nomes[j]}" for t, j in totais), inline=False)
+        partida = rodada.partida
+        if partida.total > 1 and partida.totais:
+            nome = "Partida · resultado" if partida.acabou else f"Partida · {partida.atual}/{partida.total}"
+            itens = [(pts, nome_j, "") for pts, nome_j in partida.classificacao()]
+            embed.add_field(name=nome, value=_linhas_classificacao(itens)[:1024], inline=False)
     else:
         fim = int(time.time()) + rodada.segundos_revisao
         embed.add_field(name="Revisão", value=f"Fecha <t:{fim}:R>. Recuse respostas, aceite as dúvidas (❓) ou corrija a grafia das suas.", inline=False)
@@ -479,11 +592,10 @@ def _embed_correcao(rodada, final, pontos=None, exemplos=None):
 
 async def _corrigir_rodada(rodada):
     rodada.com_calliope = await asyncio.to_thread(calliope.disponivel)
-    validar = calliope.validar if rodada.com_calliope else None
     for jogador, itens in rodada.respostas.items():
         for categoria in rodada.categorias:
             rodada.correcao[(jogador, categoria)] = await asyncio.to_thread(
-                corrigir, itens.get(categoria), rodada.letra, categoria, validar)
+                corrigir, itens.get(categoria), rodada.letra, categoria, _validador(rodada, categoria))
 
 
 async def _finalizar(rodada):
@@ -495,7 +607,7 @@ async def _finalizar(rodada):
             validas[categoria][jogador] = forma
             # Sozinho, a dúvida vale ponto, mas só entra na base da CALLIOPE
             # quando outro jogador aprovou: senão qualquer coisa viraria palavra.
-            if estado == DUVIDA and len(jogadores) > 1:
+            if estado == DUVIDA and len(jogadores) > 1 and categoria in CATEGORIAS:
                 aprovadas.append((forma, categoria))
     pontos = pontuar(validas)
     exemplos = {}
@@ -503,12 +615,38 @@ async def _finalizar(rodada):
         for forma, categoria in aprovadas:
             await asyncio.to_thread(calliope.aceitar, forma, categoria)
         for categoria in rodada.categorias:
+            if categoria not in CATEGORIAS:
+                continue
             lista = await asyncio.to_thread(calliope.exemplos, rodada.letra, categoria, 3)
             if lista:
                 exemplos[categoria] = lista
     totais = {j: (rodada.nomes[j], sum(pontos.get(j, {}).values())) for j in jogadores}
     await asyncio.to_thread(db.somar_pontos_stop, rodada.guild_id, semana_atual(), totais)
+    await asyncio.to_thread(db.registrar_canal_stop, rodada.guild_id, rodada.canal.id, semana_anterior())
+    rodada.partida.somar(totais)
     return pontos, exemplos
+
+
+class ViewPlacar(discord.ui.View):
+    """Botão do placar: "Próxima rodada" no meio da partida, "Jogar de novo" no fim."""
+
+    def __init__(self, partida):
+        super().__init__(timeout=SEGUNDOS_PLACAR)
+        self.partida = partida
+        self.seguir.label = "Jogar de novo" if partida.acabou else "Próxima rodada"
+
+    @discord.ui.button(label="Próxima rodada", style=discord.ButtonStyle.primary)
+    async def seguir(self, interaction, _botao):
+        if self.partida.acabou:
+            nova = Partida(self.partida.total, self.partida.segundos)
+        else:
+            nova = self.partida
+        if await iniciar(interaction, partida=nova):
+            self.stop()
+            try:
+                await interaction.message.edit(view=None)
+            except discord.HTTPException:
+                pass
 
 
 async def conduzir(rodada):
@@ -540,26 +678,34 @@ async def conduzir(rodada):
             rodada.revisao_encerrada.set()
         pontos, exemplos = await _finalizar(rodada)
         embed = _embed_correcao(rodada, final=True, pontos=pontos, exemplos=exemplos)
+        view = ViewPlacar(rodada.partida)
+        _rodadas.pop(rodada.canal.id, None)  # antes do botão aparecer, para ele poder abrir a próxima
         if rodada.mensagem_revisao:
-            await rodada.mensagem_revisao.edit(embed=embed, view=None)
+            await rodada.mensagem_revisao.edit(embed=embed, view=view)
         else:
-            await rodada.canal.send(embed=embed, file=_arquivo_letra(rodada.letra))
+            await rodada.canal.send(embed=embed, view=view, file=_arquivo_letra(rodada.letra))
     finally:
-        _rodadas.pop(rodada.canal.id, None)
+        if _rodadas.get(rodada.canal.id) is rodada:
+            _rodadas.pop(rodada.canal.id, None)
 
 
-async def iniciar(interaction, segundos=None):
+async def iniciar(interaction, segundos=None, rodadas=1, partida=None):
+    """Abre uma rodada no canal (de `/stop jogar` ou do botão do placar).
+    Devolve True se abriu."""
     if interaction.guild is None:
         await interaction.response.send_message("O Stop é jogado num canal de servidor.", ephemeral=True)
-        return
+        return False
     canal = interaction.channel
     if canal.id in _rodadas:
         await interaction.response.send_message("Já tem uma rodada neste canal.", ephemeral=True)
-        return
-    cfg = await asyncio.to_thread(config, interaction.guild.id)
-    rodada = Rodada(interaction.guild.id, canal, interaction.user.id, segundos, cfg)
-    _rodadas[canal.id] = rodada
+        return False
+    _rodadas[canal.id] = None  # reserva o canal enquanto lê a configuração
     try:
+        cfg = await asyncio.to_thread(config, interaction.guild.id)
+        partida = partida or Partida(rodadas, segundos)
+        partida.atual += 1
+        rodada = Rodada(interaction.guild.id, canal, interaction.user.id, partida.segundos, cfg, partida)
+        _rodadas[canal.id] = rodada
         await interaction.response.send_message(embed=rodada.embed_abertura(), view=ViewAbertura(rodada),
                                                 file=_arquivo_letra(rodada.letra))
         rodada.mensagem = await interaction.original_response()
@@ -567,6 +713,7 @@ async def iniciar(interaction, segundos=None):
         _rodadas.pop(canal.id, None)
         raise
     asyncio.create_task(conduzir(rodada))
+    return True
 
 
 def embed_ranking(guild_id, nome_servidor):
@@ -576,12 +723,50 @@ def embed_ranking(guild_id, nome_servidor):
     if not linhas:
         embed.description = "Ninguém jogou nesta semana."
     else:
-        medalhas = ["🥇", "🥈", "🥉"]
-        embed.description = "\n".join(
-            f"{medalhas[i] if i < 3 else f'{i + 1}.'} **{l['nome']}** · {l['pontos']} pts em {l['rodadas']} rodada(s)"
-            for i, l in enumerate(linhas))
+        embed.description = _linhas_classificacao(
+            [(l["pontos"], l["nome"], f" em {l['rodadas']} rodada(s)") for l in linhas])
     embed.set_footer(text=f"{nome_servidor} · {semana}")
     return embed
+
+
+# --------------------------------------------------------------------------
+# Campeão da semana
+# --------------------------------------------------------------------------
+
+INTERVALO_CAMPEOES = 3600  # a virada da semana é anunciada em até 1 h
+
+
+def embed_campeoes(linhas, semana):
+    embed = discord.Embed(title="STOP · Campeão da semana", color=COR)
+    embed.description = f"🏆 **{linhas[0]['nome']}** venceu com {linhas[0]['pontos']} pts.\n\n" + \
+        _linhas_classificacao([(l["pontos"], l["nome"], "") for l in linhas])
+    embed.set_footer(text=semana)
+    return embed
+
+
+async def anunciar_campeoes(client, agora=None):
+    """Posta o pódio da semana que acabou em cada servidor que ainda não o viu.
+    Marca antes de enviar: um envio que falha não se repete a cada hora."""
+    semana = semana_anterior(agora)
+    for guild_id, canal_id in await asyncio.to_thread(db.anuncios_stop_pendentes, semana):
+        linhas = await asyncio.to_thread(db.ranking_stop, guild_id, semana, 3)
+        await asyncio.to_thread(db.marcar_anuncio_stop, guild_id, semana)
+        canal = client.get_channel(int(canal_id))
+        if not linhas or canal is None:
+            continue
+        try:
+            await canal.send(embed=embed_campeoes(linhas, semana))
+        except discord.HTTPException as e:
+            print(f" [ERIS] Campeão do Stop não saiu no canal {canal_id}: {e}")
+
+
+async def vigiar_campeoes(client):
+    while True:
+        try:
+            await anunciar_campeoes(client)
+        except Exception as e:  # o laço não pode morrer por um servidor
+            print(f" [ERIS] Erro ao anunciar o campeão do Stop: {e}")
+        await asyncio.sleep(INTERVALO_CAMPEOES)
 
 
 # --------------------------------------------------------------------------
@@ -599,7 +784,9 @@ def embed_config(cfg, nome_servidor, pode_editar):
     embed.add_field(name="Revisão", value=f"{cfg['revisao']} s", inline=True)
     embed.add_field(name="Letras difíceis", value="Ligadas" if cfg["dificeis"] else "Desligadas", inline=True)
     embed.add_field(name=f"Categorias ({len(cfg['categorias'])})",
-                    value=", ".join(CATEGORIAS[c].split(" (")[0] for c in cfg["categorias"]), inline=False)
+                    value=", ".join(nome_categoria(c, cfg, curto=True) for c in cfg["categorias"]), inline=False)
+    if cfg["proprias"]:
+        embed.add_field(name="Próprias", value=", ".join(cfg["proprias"].values()), inline=False)
     rodape = nome_servidor if pode_editar else f"{nome_servidor} · só quem gerencia o servidor altera"
     embed.set_footer(text=rodape)
     return embed
@@ -628,6 +815,33 @@ class ViewConfig(discord.ui.View):
         self.cfg = {**self.cfg, "dificeis": not self.cfg["dificeis"]}
         await self.salvar(interaction)
 
+    @discord.ui.button(label="Categorias próprias", row=3)
+    async def proprias(self, interaction, _botao):
+        if not pode_configurar(interaction.user):
+            await interaction.response.send_message("Só quem gerencia o servidor altera.", ephemeral=True)
+            return
+        await interaction.response.send_modal(_ModalProprias(self))
+
+
+class _ModalProprias(discord.ui.Modal):
+    """Até três categorias do servidor, uma por campo; apagar o campo tira a categoria."""
+
+    def __init__(self, view):
+        super().__init__(title="Categorias próprias")
+        self.painel = view
+        atuais = list(view.cfg["proprias"].values())
+        self.campos = []
+        for i in range(MAX_PROPRIAS):
+            campo = discord.ui.TextInput(label=f"Categoria {i + 1}", required=False, max_length=MAX_NOME_PROPRIA,
+                                         default=atuais[i] if i < len(atuais) else None,
+                                         placeholder="Ex.: Coisa da firma" if i == 0 else None)
+            self.campos.append(campo)
+            self.add_item(campo)
+
+    async def on_submit(self, interaction):
+        self.painel.cfg = definir_proprias(self.painel.cfg, [c.value for c in self.campos])
+        await self.painel.salvar(interaction)
+
 
 class _MenuConfig(discord.ui.Select):
     def __init__(self, view, chave, rotulo, valores):
@@ -646,13 +860,13 @@ class _MenuCategorias(discord.ui.Select):
     def __init__(self, view):
         self.painel = view
         ativas = set(view.cfg["categorias"])
-        opcoes = [discord.SelectOption(label=nome.split(" (")[0], value=c, default=c in ativas)
-                  for c, nome in CATEGORIAS.items()]
+        opcoes = [discord.SelectOption(label=nome_categoria(c, view.cfg, curto=True), value=c, default=c in ativas)
+                  for c in todas_categorias(view.cfg)]
         super().__init__(placeholder="Categorias", options=opcoes, row=2,
                          min_values=CATEGORIAS_POR_RODADA, max_values=len(opcoes))
 
     async def callback(self, interaction):
-        escolhidas = [c for c in CATEGORIAS if c in self.values]  # mantém a ordem da lista
+        escolhidas = [c for c in todas_categorias(self.painel.cfg) if c in self.values]  # mantém a ordem da lista
         self.painel.cfg = {**self.painel.cfg, "categorias": escolhidas}
         await self.painel.salvar(interaction)
 

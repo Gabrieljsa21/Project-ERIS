@@ -47,6 +47,7 @@ _sincronizador_catalogo = None
 _scheduler_worldboss = None
 _scheduler_batalha = None
 _musica_retomada = False
+_vigia_stop = None  # tarefa do campeão da semana do Stop (eris/core/stop.py)
 
 
 def _carregar_pandora(papel):
@@ -704,10 +705,12 @@ def _registrar_slash_stop(tree):
     `eris.db` do ranking). Regras e fluxo em `eris/core/stop.py`."""
     grupo = app_commands.Group(name="stop", description="Stop (adedanha) em grupo", guild_only=True)
 
-    @grupo.command(name="jogar", description="Começa uma rodada de Stop neste canal")
-    @app_commands.describe(segundos="Tempo só desta rodada (30 a 300); sem ele, vale o do /stop config")
-    async def _jogar(interaction: discord.Interaction, segundos: app_commands.Range[int, 30, 300] = None):
-        await stop.iniciar(interaction, segundos)
+    @grupo.command(name="jogar", description="Começa uma partida de Stop neste canal")
+    @app_commands.describe(segundos="Tempo de cada rodada (30 a 300); sem ele, vale o do /stop config",
+                           rodadas="Quantas rodadas a partida tem (1 a 10)")
+    async def _jogar(interaction: discord.Interaction, segundos: app_commands.Range[int, 30, 300] = None,
+                     rodadas: app_commands.Range[int, 1, 10] = 1):
+        await stop.iniciar(interaction, segundos, rodadas)
 
     @grupo.command(name="config", description="Tempo, revisão, letras e categorias do Stop neste servidor")
     async def _config(interaction: discord.Interaction):
@@ -791,7 +794,7 @@ async def iniciar_bot(token, papel="principal"):
 
     @client.event
     async def on_ready():
-        global _client_atual, _slash_ja_sincronizado, _auto_colecionador, _auto_colecionador_usuarios, _sincronizador_catalogo, _scheduler_worldboss, _scheduler_batalha, _musica_retomada
+        global _client_atual, _slash_ja_sincronizado, _auto_colecionador, _auto_colecionador_usuarios, _sincronizador_catalogo, _scheduler_worldboss, _scheduler_batalha, _musica_retomada, _vigia_stop
         _client_atual = client
         mensagens.definir_client(client)
         print(f" [ERIS] Bot conectado como {client.user} (papel \"{papel}\").")
@@ -833,6 +836,9 @@ async def iniciar_bot(token, papel="principal"):
         # dos outros schedulers - é onde vive o hub "⚔️ PvP").
         if principal and _scheduler_batalha is None:
             _scheduler_batalha = pandora["paineis"].SchedulerBatalha(client)
+        # Campeão da semana do Stop (0.12.0): uma vez por processo.
+        if principal and _vigia_stop is None:
+            _vigia_stop = asyncio.create_task(stop.vigiar_campeoes(client))
         if not _slash_ja_sincronizado:
             try:
                 sincronizados = await tree.sync()
