@@ -17,7 +17,7 @@ import discord
 from discord import app_commands
 
 from eris import db
-from eris.core import mensagens, moderacao, musica, seguranca, stop, thoth, voz_call
+from eris.core import mensagens, moderacao, musica, quiz, seguranca, stop, thoth, voz_call
 from eris.integrations import gaia_webhook
 
 # 🔥 Gatilho por menção pros 3 modos de voz (portado de discord_bot.py,
@@ -724,6 +724,27 @@ def _registrar_slash_stop(tree):
     tree.add_command(grupo)
 
 
+def _registrar_slash_quiz(tree):
+    """Quiz em grupo, só no papel "principal" (ranking no `eris.db`).
+    Regras e de onde vêm as perguntas em `eris/core/quiz.py`."""
+    grupo = app_commands.Group(name="quiz", description="Quiz em grupo", guild_only=True)
+
+    @grupo.command(name="jogar", description="Começa um quiz neste canal")
+    @app_commands.describe(perguntas="Quantas perguntas (3 a 20)", tema="Assunto das perguntas")
+    @app_commands.choices(tema=[app_commands.Choice(name="Tudo", value="tudo")] + [
+        app_commands.Choice(name=nome, value=valor) for valor, nome in quiz.TEMAS.items()])
+    async def _jogar(interaction: discord.Interaction, perguntas: app_commands.Range[int, 3, 20] = 10,
+                     tema: app_commands.Choice[str] = None):
+        await quiz.iniciar(interaction, perguntas, tema.value if tema else "tudo")
+
+    @grupo.command(name="ranking", description="Ranking da semana do quiz neste servidor")
+    async def _ranking(interaction: discord.Interaction):
+        embed = await asyncio.to_thread(quiz.embed_ranking, interaction.guild.id, interaction.guild.name)
+        await interaction.response.send_message(embed=embed)
+
+    tree.add_command(grupo)
+
+
 async def iniciar_bot(token, papel="principal"):
     """Sobe o bot e fica ouvindo DMs e canais de servidor até o processo
     encerrar. Não bloqueia quem chamou além do próprio `await` - use
@@ -770,6 +791,7 @@ async def iniciar_bot(token, papel="principal"):
         comandos_pandora.registrar(tree)
         _registrar_slash_lista_desejo(tree)
         _registrar_slash_stop(tree)
+        _registrar_slash_quiz(tree)
         # 🔥 Busca síncrona de boot (2026-09-17) - se a GAIA estiver fora do
         # ar agora, sobe sem esses slash commands nessa sessão (reiniciar o
         # ERIS depois dela subir resolve, ver gaia_webhook.obter_comandos_gaia).

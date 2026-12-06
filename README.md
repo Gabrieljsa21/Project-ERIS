@@ -13,6 +13,7 @@ Bot de Discord que cuida da conexão, segurança, moderação, mensagens, export
 - aprovação por DM das respostas de WhatsApp sugeridas pelo THOTH, e as perguntas de confirmação do cofre dele;
 - exportação de canais para JSON;
 - modos de conversa por voz;
+- Quiz em grupo de anime, Pokémon, jogos e palavras (`/quiz`), com ranking semanal;
 - Stop (adedanha) em grupo, com partidas de várias rodadas, placar, ranking e campeão da semana, e configurações por servidor (`/stop config`, com categorias próprias);
 - reprodução musical em uma instância separada;
 - ícone na bandeja e reinício automático após falhas.

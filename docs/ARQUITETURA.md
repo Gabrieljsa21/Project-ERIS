@@ -8,6 +8,27 @@ própria `processar_ia` da GAIA como parâmetro, e slash commands/Intérprete/
 Tutora chamavam ações reais direto de dentro do mesmo arquivo. Esta extração
 teve que desenhar essa fronteira do zero, não só mover código.
 
+## Quiz em grupo (2026-12-06, 0.13.0)
+
+- **Fonte das perguntas:** o TODO deixava em aberto a escolha entre uma base
+  curada e a geração pela GAIA. Ficou a base curada
+  (`eris/core/quiz_perguntas.json`), pela regra de que o projeto roda
+  sozinho: gerar pela GAIA faria o quiz depender dela. As de palavras saem
+  da CALLIOPE, que segue como extra.
+- **Perguntas de palavras durante o jogo:** cada uma custa umas sete chamadas
+  à CALLIOPE (exemplos da categoria certa, uma palavra de cada uma de três
+  outras categorias e o `validar` de cada errada). Medido em 2026-12-06: uns
+  2 s por chamada com a base fria, e ela atende uma de cada vez. Montar todas
+  antes deixaria o canal parado, então `_gerar_palavras` monta durante o jogo
+  e encaixa cada pergunta numa posição sorteada depois da aberta;
+  `_proxima_pronta` espera só se o jogo alcançar o gerador.
+- **Bônus de quem acerta primeiro:** vale a ordem de chegada (o dict de
+  respostas guarda a ordem). Um instante medido com `time.monotonic` empatava
+  no Windows, que tem resolução de uns 15 ms.
+- **Ranking:** tabela irmã `quiz_pontos`, com o mesmo formato de
+  `stop_pontos`. `db._somar_pontos` e `db._ranking` servem às duas, e o nome
+  da tabela sai de um dicionário fixo, nunca de quem chama.
+
 ## Stop: partida, campeão da semana e categorias próprias (2026-12-06, 0.12.0)
 
 - **Partida:** `stop.Partida` guarda o total de rodadas e o placar acumulado;
