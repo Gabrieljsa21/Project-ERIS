@@ -114,7 +114,8 @@ class _API(BaseHTTPRequestHandler):
         elif self.path.startswith("/stop_config/"):
             from eris.core import stop
             guild_id = self.path[len("/stop_config/"):]
-            self._responder_json({"config": stop.config(guild_id), "opcoes": stop.opcoes_config()})
+            cfg = stop.config(guild_id)
+            self._responder_json({"config": cfg, "opcoes": stop.opcoes_config(cfg)})
         elif self.path.startswith("/colecao_config/"):
             guild_id = self.path[len("/colecao_config/"):]
             self._responder_json(db.obter_configuracao_colecao(guild_id))

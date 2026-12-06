@@ -63,6 +63,12 @@ CREATE TABLE IF NOT EXISTS stop_config (
     guild_id TEXT PRIMARY KEY,
     dados TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS stop_anuncio (
+    guild_id TEXT PRIMARY KEY,
+    canal_id TEXT NOT NULL,
+    semana_anunciada TEXT NOT NULL
+);
 """
 
 # 🔥 Valores padrão de config_roteamento (2026-08-24) - mesmo default de sempre
@@ -283,6 +289,31 @@ def ranking_stop(guild_id, semana, limite=10):
             (str(guild_id), semana, limite),
         ).fetchall()
         return [dict(r) for r in linhas]
+
+
+def registrar_canal_stop(guild_id, canal_id, semana_anterior):
+    """Guarda o último canal onde o servidor jogou, para o campeão da semana
+    sair ali. Na primeira vez marca a semana anterior como já anunciada."""
+    with conexao() as conn:
+        conn.execute(
+            "INSERT INTO stop_anuncio (guild_id, canal_id, semana_anunciada) VALUES (?, ?, ?) "
+            "ON CONFLICT (guild_id) DO UPDATE SET canal_id = excluded.canal_id",
+            (str(guild_id), str(canal_id), semana_anterior),
+        )
+
+
+def anuncios_stop_pendentes(semana):
+    """[(guild_id, canal_id)] dos servidores que ainda não viram o campeão de `semana`."""
+    with conexao() as conn:
+        linhas = conn.execute(
+            "SELECT guild_id, canal_id FROM stop_anuncio WHERE semana_anunciada < ?", (semana,)
+        ).fetchall()
+    return [(l["guild_id"], l["canal_id"]) for l in linhas]
+
+
+def marcar_anuncio_stop(guild_id, semana):
+    with conexao() as conn:
+        conn.execute("UPDATE stop_anuncio SET semana_anunciada = ? WHERE guild_id = ?", (semana, str(guild_id)))
 
 
 def obter_config_stop(guild_id):

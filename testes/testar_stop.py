@@ -105,7 +105,8 @@ def testar_semana_iso():
 
 def testar_salvar_config_grava_so_o_que_vale(banco):
     cfg = stop.salvar_config(7, {"tempo": 180, "revisao": 999, "dificeis": 1, "categorias": ["cor", "nome", "time", "fruta", "animal", "zzz"]})
-    assert cfg == {"tempo": 180, "revisao": 60, "dificeis": True, "categorias": ["cor", "nome", "time", "fruta", "animal"]}
+    assert cfg == {"tempo": 180, "revisao": 60, "dificeis": True, "categorias": ["cor", "nome", "time", "fruta", "animal"],
+                   "proprias": {}}
     assert stop.config(7) == cfg
     opcoes = stop.opcoes_config()
     assert opcoes["categorias"]["cep"] == "CEP" and opcoes["minimo_categorias"] == 5
@@ -117,3 +118,70 @@ def testar_categorias_novas_ficam_fora_do_padrao(banco):
     cfg = stop.salvar_config(8, {"categorias": ["cantor", "ator", "adjetivo", "verbo", "game"]})
     assert cfg["categorias"] == ["cantor", "ator", "adjetivo", "verbo", "game"]
     assert len(stop.opcoes_config()["categorias"]) == 21  # cabe no menu do Discord (até 25)
+
+
+def testar_categorias_proprias_entram_ligadas_e_saem_sem_quebrar_o_minimo(banco):
+    cfg = stop.definir_proprias(stop.config(7), ["Coisa da firma", "", "  Meme  ", "Quarta", "Quinta"])
+    assert cfg["proprias"] == {"p_coisa_da_firma": "Coisa da firma", "p_meme": "Meme", "p_quarta": "Quarta"}
+    assert {"p_coisa_da_firma", "p_meme", "p_quarta"} <= set(cfg["categorias"])
+    assert stop.nome_categoria("p_meme", cfg) == "Meme"
+    assert len(stop.opcoes_config(cfg)["categorias"]) == len(stop.CATEGORIAS) + 3 <= 25
+    so_proprias = stop._normalizar_config({**cfg, "categorias": ["p_meme", "p_quarta", "cor", "time", "nome"]})
+    depois = stop.definir_proprias(so_proprias, ["", "", ""])
+    assert depois["proprias"] == {}
+    assert len(depois["categorias"]) >= stop.CATEGORIAS_POR_RODADA
+    assert not any(c.startswith("p_") for c in depois["categorias"])
+
+
+def testar_gaia_salva_sem_apagar_categorias_proprias(banco):
+    cfg = stop.salvar_config(8, stop.definir_proprias(stop.config(8), ["Meme"]))
+    vindo_da_gaia = {k: v for k, v in cfg.items() if k != "proprias"}
+    salvo = stop.salvar_config(8, {**vindo_da_gaia, "tempo": 60})
+    assert salvo["proprias"] == {"p_meme": "Meme"} and "p_meme" in salvo["categorias"]
+    assert salvo["tempo"] == 60
+
+
+def testar_categoria_propria_nao_passa_pela_calliope():
+    class R:
+        com_calliope = True
+    assert stop._validador(R, "p_meme") is None
+    assert stop._validador(R, "animal") is not None
+
+
+def testar_partida_acumula_pontos_e_termina():
+    partida = stop.Partida(3)
+    partida.atual = 1
+    partida.somar({1: ("Ana", 20), 2: ("Bia", 30)})
+    partida.atual = 3
+    partida.somar({1: ("Ana", 15), 3: ("Caio", 5)})
+    assert partida.acabou
+    assert partida.classificacao() == [(35, "Ana"), (30, "Bia"), (5, "Caio")]
+    assert stop.Partida(50).total == stop.MAX_RODADAS and stop.Partida(0).total == 1
+
+
+def testar_campeao_da_semana_sai_uma_vez_no_ultimo_canal(banco):
+    import asyncio
+    agora = 1765000000  # 2025-12-06, sábado
+    semana_passada = stop.semana_anterior(agora)
+    db.registrar_canal_stop(1, 111, stop.semana_anterior(agora - 7 * 86400))
+    db.registrar_canal_stop(1, 222, "ignorado: só vale na primeira vez")
+    db.somar_pontos_stop(1, semana_passada, {10: ("Ana", 40), 11: ("Bia", 25)})
+    db.registrar_canal_stop(2, 333, semana_passada)  # entrou nesta semana: nada a anunciar
+
+    enviados = []
+
+    class Canal:
+        def __init__(self, cid):
+            self.cid = cid
+
+        async def send(self, embed):
+            enviados.append((self.cid, embed))
+
+    class Cliente:
+        def get_channel(self, cid):
+            return Canal(cid)
+
+    asyncio.run(stop.anunciar_campeoes(Cliente(), agora))
+    asyncio.run(stop.anunciar_campeoes(Cliente(), agora))
+    assert len(enviados) == 1 and enviados[0][0] == 222
+    assert "Ana" in enviados[0][1].description

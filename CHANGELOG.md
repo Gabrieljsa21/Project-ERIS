@@ -7,6 +7,22 @@ Histórico de alto nível do que muda no ERIS, por versão. Ver
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-06
+
+### Adicionado
+
+- **Partida de Stop:** `/stop jogar rodadas:N` encadeia de 1 a 10 rodadas. O
+  título mostra "2/5" e o placar de cada rodada traz o acumulado da partida.
+- **Próxima rodada sem comando:** o placar ganha o botão "Próxima rodada" (ou
+  "Jogar de novo" no fim da partida), válido por 15 minutos. Dois cliques ao
+  mesmo tempo abrem uma rodada só.
+- **Campeão da semana:** quando a semana vira, o ERIS posta o pódio da semana
+  anterior no último canal onde o servidor jogou, uma vez por servidor.
+- **Categorias próprias:** o `/stop config` ganha o botão "Categorias
+  próprias", com até três categorias do servidor (ex.: "Coisa da firma"). Elas
+  entram ligadas, aparecem também na aba Stop da GAIA e são corrigidas só pelo
+  voto, sem passar pela CALLIOPE.
+
 ## [0.11.1] - 2026-12-05
 
 ### Alterado

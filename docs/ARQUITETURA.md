@@ -8,6 +8,27 @@ própria `processar_ia` da GAIA como parâmetro, e slash commands/Intérprete/
 Tutora chamavam ações reais direto de dentro do mesmo arquivo. Esta extração
 teve que desenhar essa fronteira do zero, não só mover código.
 
+## Stop: partida, campeão da semana e categorias próprias (2026-12-06, 0.12.0)
+
+- **Partida:** `stop.Partida` guarda o total de rodadas e o placar acumulado;
+  cada `Rodada` aponta para a dela. O placar é a mesma mensagem da revisão,
+  editada com `ViewPlacar`. A rodada sai de `_rodadas` antes do botão
+  aparecer, e `iniciar` reserva o canal com `None` antes de qualquer `await`,
+  então dois cliques simultâneos abrem uma rodada só.
+- **Campeão da semana:** tabela `stop_anuncio` (servidor, último canal,
+  última semana anunciada). Cada placar grava o canal; na primeira vez a
+  semana anterior já conta como anunciada, para um servidor novo não receber
+  o pódio de uma semana em que não jogou. `vigiar_campeoes` roda de hora em
+  hora no papel principal e marca a semana antes de enviar: um envio que
+  falha não se repete a cada hora.
+- **Categorias próprias:** ficam em `config["proprias"]` com id `p_<nome>`.
+  `_validador` só chama a CALLIOPE para os ids dela, então as próprias valem
+  até alguém recusar e nunca entram na base da CALLIOPE. `salvar_config`
+  mantém as salvas quando quem salva (a aba Stop da GAIA) não manda a chave,
+  e `GET /stop_config/<guild>` devolve os nomes delas em `opcoes`, então a
+  GAIA as mostra sem mudança. O teto de três vem do menu do Discord: 21
+  categorias da CALLIOPE mais 3 cabem nas 25 opções.
+
 ## DM com etiqueta para apagar depois (2026-12-05, 0.11.0)
 
 Pedido do usuário: o chat com a GAIA no Discord estava poluído (uns 60 avisos por dia, metade de água). Quem manda põe `etiqueta` na DM (`notificar_donos`, `notificar_donos_com_view`) e o ERIS guarda os objetos das mensagens em `mensagens._por_etiqueta`; `POST /apagar_etiqueta` apaga todas as daquela etiqueta. Fica só na memória: depois de reiniciar o ERIS, as antigas continuam no chat (o custo de gravar em disco não compensa para lembrete).
