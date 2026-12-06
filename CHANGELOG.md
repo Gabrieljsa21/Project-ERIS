@@ -7,6 +7,22 @@ Histórico de alto nível do que muda no ERIS, por versão. Ver
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-06
+
+### Adicionado
+
+- **Quiz em grupo:** `/quiz jogar` faz de 3 a 20 perguntas de múltipla
+  escolha no canal, com os temas Anime, Pokémon, Jogos, Palavras ou Tudo.
+  Cada pergunta fica aberta por 20 segundos, ou até todos os que já jogaram
+  responderem. Vale 10 pontos, e quem acerta primeiro ganha mais 5. No fim
+  sai o resultado com o botão "Jogar de novo", e `/quiz ranking` mostra a
+  semana, separada do ranking do Stop.
+- **Perguntas:** as de anime, Pokémon e jogos vêm de uma base curada no
+  repositório (20 por tema). As de palavras são montadas na hora pela
+  CALLIOPE ("Qual destes é uma fruta com a letra B?"), e as erradas são
+  conferidas para nenhuma valer também. Sem a CALLIOPE, o tema Palavras fica
+  fora e "Tudo" usa só a base curada.
+
 ## [0.12.0] - 2026-12-06
 
 ### Adicionado

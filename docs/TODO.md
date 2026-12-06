@@ -59,30 +59,6 @@ Quando o upstream (`imayhaveborkedit/discord-ext-voice-recv`) mesclar a PR #54
 voltar para o pacote oficial. Histórico completo do bloqueio e do fork em
 `ARQUITETURA.md`, "Voz na call: bloqueio DAVE e fork do voice_recv".
 
-## Minigames de palavras em grupo (registrado em 2026-12-04)
-
-Partidas para jogar com os amigos no Discord. Nasceram da ideia do satélite
-ESFINGE, que o usuário dividiu: os treinos solo (Stop, letras difíceis, rimas)
-e a base de palavras ficam na CALLIOPE; as partidas em grupo ficam aqui. Só
-registro: implementar quando o usuário pedir.
-
-**CALLIOPE é extra, nunca dependência:** o jogo roda com ela desligada ou
-sem instalar. O Stop já segue esse desenho (ver "Stop em grupo" no
-`ARQUITETURA.md`); o quiz deve seguir também, usando a mesma API de palavras
-quando ela estiver no ar.
-
-### Quiz em grupo
-
-**Prioridade:** Média | **Complexidade:** Média
-
-- `/quiz` faz perguntas de anime, Pokémon, jogos e vocabulário ("animal com
-  X?"), com tempo por pergunta, pontuação e ranking (a tabela `stop_pontos`
-  do Stop ou uma irmã, a decidir na implementação).
-- As perguntas de vocabulário saem da CALLIOPE (`/api/palavras/exemplos` e
-  `/api/palavras/validar`); sem ela, o quiz fica só com as outras.
-- Em aberto: de onde vêm as perguntas de anime, Pokémon e jogos. Opções:
-  base própria curada (JSON no repositório) ou geração pela GAIA na hora.
-
 ## Roadmap futuro (registrado, sem decisão de design específica ainda)
 
 Levantado pelo usuário ao planejar o ERIS (2026-08-24), citando AmariBot

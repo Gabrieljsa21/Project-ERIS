@@ -59,6 +59,16 @@ CREATE TABLE IF NOT EXISTS stop_pontos (
     PRIMARY KEY (guild_id, semana, usuario_id)
 );
 
+CREATE TABLE IF NOT EXISTS quiz_pontos (
+    guild_id TEXT NOT NULL,
+    semana TEXT NOT NULL,
+    usuario_id TEXT NOT NULL,
+    nome TEXT NOT NULL,
+    pontos INTEGER NOT NULL DEFAULT 0,
+    rodadas INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (guild_id, semana, usuario_id)
+);
+
 CREATE TABLE IF NOT EXISTS stop_config (
     guild_id TEXT PRIMARY KEY,
     dados TEXT NOT NULL
@@ -268,12 +278,15 @@ def listar_auditoria(limite=50):
 # Ranking semanal do Stop em grupo (eris/core/stop.py)
 # --------------------------------------------------------------------------
 
-def somar_pontos_stop(guild_id, semana, totais):
-    """`totais`: {jogador_id: (nome, pontos)} de uma rodada; soma no ranking
-    da semana e conta mais uma rodada para cada jogador."""
+_TABELAS_PONTOS = {"stop": "stop_pontos", "quiz": "quiz_pontos"}  # o nome da tabela não vem de fora
+
+
+def _somar_pontos(jogo, guild_id, semana, totais):
+    """`totais`: {jogador_id: (nome, pontos)} de uma rodada (Stop) ou de um
+    quiz inteiro; soma no ranking da semana e conta mais uma para cada jogador."""
     with conexao() as conn:
         conn.executemany(
-            "INSERT INTO stop_pontos (guild_id, semana, usuario_id, nome, pontos, rodadas) "
+            f"INSERT INTO {_TABELAS_PONTOS[jogo]} (guild_id, semana, usuario_id, nome, pontos, rodadas) "
             "VALUES (?, ?, ?, ?, ?, 1) "
             "ON CONFLICT (guild_id, semana, usuario_id) DO UPDATE SET "
             "nome = excluded.nome, pontos = pontos + excluded.pontos, rodadas = rodadas + 1",
@@ -281,14 +294,30 @@ def somar_pontos_stop(guild_id, semana, totais):
         )
 
 
-def ranking_stop(guild_id, semana, limite=10):
+def _ranking(jogo, guild_id, semana, limite):
     with conexao() as conn:
         linhas = conn.execute(
-            "SELECT nome, pontos, rodadas FROM stop_pontos WHERE guild_id = ? AND semana = ? "
+            f"SELECT nome, pontos, rodadas FROM {_TABELAS_PONTOS[jogo]} WHERE guild_id = ? AND semana = ? "
             "ORDER BY pontos DESC, rodadas ASC LIMIT ?",
             (str(guild_id), semana, limite),
         ).fetchall()
         return [dict(r) for r in linhas]
+
+
+def somar_pontos_stop(guild_id, semana, totais):
+    _somar_pontos("stop", guild_id, semana, totais)
+
+
+def ranking_stop(guild_id, semana, limite=10):
+    return _ranking("stop", guild_id, semana, limite)
+
+
+def somar_pontos_quiz(guild_id, semana, totais):
+    _somar_pontos("quiz", guild_id, semana, totais)
+
+
+def ranking_quiz(guild_id, semana, limite=10):
+    return _ranking("quiz", guild_id, semana, limite)
 
 
 def registrar_canal_stop(guild_id, canal_id, semana_anterior):
