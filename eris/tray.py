@@ -15,7 +15,7 @@ arriscaria derrubar o "principal" junto numa queda do "musica"), mas o
 (`PORTA_CONTROLE_MUSICA`) que o menu do "principal" usa pra Reiniciar/Fechar
 a instância música à distância. "Ver logs" do "principal" já cobre as 2
 (`eris/main.py::_RedirecionadorLog` escreve as 2 no MESMO
-`logs/AAAA-MM-DD.log`).
+`AAAA-MM-DD.log` da pasta de logs).
 
 Fechar/Reiniciar (local ou remoto) nunca derruba o processo sem re-erguer
 sozinho - `eris/watchdog.py` supervisiona os 2 papéis e decide se reinicia
@@ -27,7 +27,7 @@ import socket
 import threading
 
 from eris import bot
-from eris.config import PASTA_PROJETO, PORTA_CONTROLE_MUSICA, PORTA_INSTANCIA_UNICA_MUSICA
+from eris.config import PASTA_LOGS, PASTA_PROJETO, PORTA_CONTROLE_MUSICA, PORTA_INSTANCIA_UNICA_MUSICA
 from eris.watchdog import EXIT_CODE_FECHAR, EXIT_CODE_REINICIAR
 
 try:
@@ -70,8 +70,8 @@ def _carregar_icone():
 
 
 def _abrir_logs():
-    caminho_hoje = os.path.join(PASTA_PROJETO, "logs", f"{datetime.date.today().isoformat()}.log")
-    alvo = caminho_hoje if os.path.exists(caminho_hoje) else os.path.join(PASTA_PROJETO, "logs")
+    caminho_hoje = os.path.join(PASTA_LOGS, f"{datetime.date.today().isoformat()}.log")
+    alvo = caminho_hoje if os.path.exists(caminho_hoje) else PASTA_LOGS
     try:
         os.startfile(alvo)
     except Exception:

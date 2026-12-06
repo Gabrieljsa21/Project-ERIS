@@ -7,6 +7,11 @@ Histórico de alto nível do que muda no ERIS, por versão. Ver
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-05
+
+### Alterado
+- **Logs fora do repositório:** o log diário (`AAAA-MM-DD.log`), o `crash_<papel>.log` e os `watchdog_<papel>.log` passam a ficar em `%LOCALAPPDATA%\Ecossistema\ERIS\Logs\`, o padrão do ecossistema. Nomes e retenção de 30 dias continuam iguais, e "Ver logs" da bandeja abre a pasta nova. Os arquivos antigos em `logs/` não foram movidos.
+
 ## [0.11.0] - 2026-12-05
 
 ### Adicionado

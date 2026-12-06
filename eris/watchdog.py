@@ -23,9 +23,9 @@ conhece o padrão de lá reconhecer na hora:
   inesperada - espera (backoff) e reinicia sozinho.
 
 Roda escondido via pythonw.exe (ver `iniciar_eris.bat`) - print() vai pro
-log redirecionado pelo próprio `.bat` (`logs\\watchdog_principal.log`/
-`logs\\watchdog_musica.log`); a saída do PRÓPRIO ERIS (stdout/stderr do
-subprocesso supervisionado) já vai pro `logs/AAAA-MM-DD.log` de dentro dele
+log redirecionado pelo próprio `.bat` (`watchdog_principal.log`/
+`watchdog_musica.log`, na pasta de logs); a saída do PRÓPRIO ERIS (stdout/stderr do
+subprocesso supervisionado) já vai pro `AAAA-MM-DD.log` de dentro dele
 mesmo (`eris/main.py::_RedirecionadorLog`), então o Popen aqui não precisa
 capturar/redirecionar isso de novo - só descarta (`DEVNULL`)."""
 import os
@@ -57,7 +57,7 @@ def _papel_do_argv():
 def _log(mensagem):
     """Horário por linha (2026-09-02, pedido do usuário: "coloca horario tbm
     no log" - sem isso não dava pra correlacionar uma queda registrada aqui
-    com o horário real de nada mais, nem cruzar com `logs/AAAA-MM-DD.log`
+    com o horário real de nada mais, nem cruzar com `AAAA-MM-DD.log`
     do próprio ERIS - `_RedirecionadorLog` ganhou o mesmo tratamento lá)."""
     print(f"[{datetime.now().strftime('%H:%M:%S')}] {mensagem}")
 
