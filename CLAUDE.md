@@ -10,7 +10,7 @@ Bot de Discord do ecossistema, com API local em `127.0.0.1:8772` (só no papel p
 - Os papéis `principal` e `musica` são processos separados de propósito (uma queda não derruba a outra). Comando novo precisa decidir em qual papel registra, em `iniciar_bot` de `eris/bot.py`.
 - O PANDORA é importado em tempo de execução (`_carregar_pandora`): no papel `principal` ele é obrigatório, no `musica` só o auto-colecionador.
 - Dados em `data/` (`eris.db`, JSONs, exportações) ficam fora do git. Token só no `.env` e no `.env.musica`, nunca em log: toda saída passa por `eris/seguranca_log.py`.
-- Log: hoje `logs/AAAA-MM-DD.log` dentro do repositório (ignorado pelo git), gravado por `eris/main.py` com 30 dias de retenção. Ainda não segue `%LOCALAPPDATA%\Ecossistema\ERIS\Logs\` do padrão. Antes de perguntar ao usuário o que aconteceu, ler o log.
+- Log em `%LOCALAPPDATA%\Ecossistema\ERIS\Logs\` (`PASTA_LOGS` em `eris/config.py`): `AAAA-MM-DD.log` gravado por `eris/main.py` com 30 dias de retenção, `crash_<papel>.log` e `watchdog_<papel>.log` (redirecionado por `iniciar_eris.bat`). Antes de perguntar ao usuário o que aconteceu, ler o log.
 - Testes: `.venv\Scripts\python.exe -m pytest` (pasta `testes/`, arquivos `testar_*.py`).
 
 ## Ao subir para o git

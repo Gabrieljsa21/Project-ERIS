@@ -64,7 +64,7 @@ uv sync --group dev
 
 ## Logs
 
-O ERIS grava um arquivo por dia, `AAAA-MM-DD.log`, em `logs/` na raiz do repositório (fora do git), com 30 dias de retenção. As duas instâncias escrevem no mesmo arquivo, e os supervisores usam `logs/watchdog_principal.log` e `logs/watchdog_musica.log`. A pasta ainda não segue `%LOCALAPPDATA%\Ecossistema\ERIS\Logs\`, destino previsto pelo padrão do ecossistema.
+Os logs ficam em `%LOCALAPPDATA%\Ecossistema\ERIS\Logs\`. O ERIS grava um arquivo por dia, `AAAA-MM-DD.log`, com 30 dias de retenção. As duas instâncias escrevem no mesmo arquivo. Os supervisores usam `watchdog_principal.log` e `watchdog_musica.log`, e quedas graves vão para `crash_<papel>.log`. "Ver logs" na bandeja abre essa pasta. Os logs antigos de `logs/` no repositório não foram movidos.
 
 ## Documentação
 

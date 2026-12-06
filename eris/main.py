@@ -43,7 +43,7 @@ load_dotenv(os.path.join(PASTA_PROJETO, _ARQUIVO_ENV), override=True)
 from eris import bot, db, tray  # noqa: E402
 from eris.seguranca_log import limpar_segredos  # noqa: E402
 from eris.api_bridge import iniciar_servidor_api  # noqa: E402
-from eris.config import PORTA_INSTANCIA_UNICA, PORTA_INSTANCIA_UNICA_MUSICA  # noqa: E402
+from eris.config import PASTA_LOGS, PORTA_INSTANCIA_UNICA, PORTA_INSTANCIA_UNICA_MUSICA  # noqa: E402
 from eris.watchdog import EXIT_CODE_FECHAR  # noqa: E402
 
 _socket_instancia_unica = None
@@ -56,7 +56,7 @@ _arquivo_faulthandler = None
 
 
 class _RedirecionadorLog:
-    """Espelha stdout/stderr pra `logs/AAAA-MM-DD.log` (reabre sozinho se o
+    """Espelha stdout/stderr pra `AAAA-MM-DD.log` na pasta de logs (reabre sozinho se o
     processo atravessar a meia-noite) - achado real 2026-08-25, depurando por
     que o Modo Conversa não respondia numa call: `pythonw.exe` (sem console,
     como o ERIS sempre roda em produção) descarta todo `print()` no vazio, e
@@ -87,9 +87,8 @@ class _RedirecionadorLog:
             except Exception:
                 pass
         try:
-            pasta_logs = os.path.join(PASTA_PROJETO, "logs")
-            os.makedirs(pasta_logs, exist_ok=True)
-            self._arquivo = open(os.path.join(pasta_logs, f"{hoje}.log"), "a", encoding="utf-8")
+            os.makedirs(PASTA_LOGS, exist_ok=True)
+            self._arquivo = open(os.path.join(PASTA_LOGS, f"{hoje}.log"), "a", encoding="utf-8")
             self._data_arquivo = hoje
         except Exception:
             self._arquivo = None
@@ -162,7 +161,7 @@ def _ativar_diagnostico_de_saida():
        `_RedirecionadorLog`/`sys.stderr` NÃO serve (achado ao vivo:
        `AttributeError: '_RedirecionadorLog' object has no attribute
        'fileno'`, travava o boot inteiro num loop de crash) - abre um
-       arquivo PRÓPRIO (`logs/crash_<papel>.log`), fora do redirecionador."""
+       arquivo PRÓPRIO (`crash_<papel>.log` na pasta de logs), fora do redirecionador."""
     def _excecao_nao_tratada(tipo, valor, tb):
         print(" [SISTEMA] !!! EXCEÇÃO NÃO TRATADA (thread principal) !!!")
         traceback.print_exception(tipo, valor, tb)
@@ -176,9 +175,8 @@ def _ativar_diagnostico_de_saida():
 
     global _arquivo_faulthandler
     try:
-        pasta_logs = os.path.join(PASTA_PROJETO, "logs")
-        os.makedirs(pasta_logs, exist_ok=True)
-        _arquivo_faulthandler = open(os.path.join(pasta_logs, f"crash_{PAPEL}.log"), "a", encoding="utf-8")
+        os.makedirs(PASTA_LOGS, exist_ok=True)
+        _arquivo_faulthandler = open(os.path.join(PASTA_LOGS, f"crash_{PAPEL}.log"), "a", encoding="utf-8")
         faulthandler.enable(file=_arquivo_faulthandler, all_threads=True)
     except Exception:
         print(" [SISTEMA] faulthandler não pôde ser ativado (não é crítico, resto do diagnóstico continua valendo).")
@@ -188,11 +186,11 @@ DIAS_RETENCAO_LOGS = 30
 
 
 def _apagar_logs_antigos():
-    """Os `logs/AAAA-MM-DD.log` não tinham limpeza nenhuma (77 arquivos e
+    """Os `AAAA-MM-DD.log` não tinham limpeza nenhuma (77 arquivos e
     28 MB em 2026-11-12). Apaga só os diários com mais de
     DIAS_RETENCAO_LOGS dias; `watchdog_*.log` e `crash_*.log` ficam."""
     limite = datetime.date.today() - datetime.timedelta(days=DIAS_RETENCAO_LOGS)
-    pasta_logs = os.path.join(PASTA_PROJETO, "logs")
+    pasta_logs = PASTA_LOGS
     try:
         nomes = os.listdir(pasta_logs)
     except OSError:
