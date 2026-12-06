@@ -7,6 +7,17 @@ Histórico de alto nível do que muda no ERIS, por versão. Ver
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-06
+
+### Alterado
+
+- **Menos memória:** o ERIS parte com uns 170 MB a menos. A detecção de fala
+  na call calcula o volume pelo `audioop` da biblioteca padrão em vez do
+  numpy, com o mesmo limiar; o yt-dlp só é carregado na primeira busca de
+  música; o cache de mensagens do Discord caiu de 1000 para 100, já que
+  nada o lê. Na medição dos imports da partida, a memória privada caiu de
+  217 MB para 44 MB.
+
 ## [0.13.0] - 2026-12-06
 
 ### Adicionado

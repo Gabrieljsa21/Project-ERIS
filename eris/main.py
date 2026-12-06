@@ -17,6 +17,10 @@ import sys
 import threading
 import traceback
 
+# Se algo ainda puxar o numpy, o OpenBLAS não reserva buffers para cada
+# núcleo da CPU (era o grosso dos ~170 MB do numpy; 0.13.1).
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+
 from dotenv import load_dotenv
 
 PASTA_PROJETO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

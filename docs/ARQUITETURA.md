@@ -2284,6 +2284,28 @@ eris/bot.py::iniciar_bot) - a lib NÃO faz isso sozinha no import (achado real
 em silêncio). Também precisa do ffmpeg (conversão de voz nativa, já usado por
 eris/core/voz_nativa.py) pra tocar o áudio sintetizado na call.
 
+**Memória fixa (0.13.1).** O processo ocupava uns 290 MB privados, e quase
+tudo vinha de dois imports feitos na partida:
+
+- **numpy (~170 MB):** só o `vad.py` usava, para o RMS. O OpenBLAS do numpy
+  reserva buffers para cada núcleo da CPU já no import. O RMS passou para
+  `audioop.rms(pcm, 2)` da biblioteca padrão: mesma escala (int16 sem
+  normalizar), então o `LIMIAR_RMS = 500` não mudou; o valor sai truncado
+  para inteiro (teste em `testes/testar_vad.py`). O `audioop` some no
+  Python 3.13; o discord.py também depende dele, então a troca de versão do
+  Python já exigiria o pacote `audioop-lts` de qualquer forma. O numpy
+  continua declarado nas dependências, e o `main.py` fixa
+  `OPENBLAS_NUM_THREADS=1` antes de qualquer import, para o caso de algo
+  ainda carregá-lo.
+- **yt-dlp (~22 MB):** importado dentro de `musica._buscar_no_youtube`, a
+  única função que o usa; o custo só aparece na primeira busca de música.
+- **Cache de mensagens:** `discord.Client(max_messages=100)` em vez do
+  padrão de 1000. Nada no ERIS lê o cache: reação chega por
+  `on_raw_reaction_add` e a moderação usa `fetch_message`.
+
+Medida com `import eris.bot, eris.tray, eris.api_bridge` num processo novo:
+217 MB privados antes, 44 MB depois.
+
 🔥 `discord-ext-voice-recv-dave` (2026-08-25, achado real) - o
 `discord-ext-voice-recv` original está SEM commit desde 2025-06-18,
 efetivamente sem manutenção desde a imposição do DAVE em 2026-03-02 pelo

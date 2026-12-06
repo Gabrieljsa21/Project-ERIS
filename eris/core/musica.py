@@ -41,7 +41,6 @@ import os
 import time
 
 import discord
-import yt_dlp
 
 from eris.config import PASTA_DADOS
 from eris.integrations import gaia_webhook
@@ -191,6 +190,8 @@ def _buscar_no_youtube(query):
     cookies = os.getenv("YOUTUBE_COOKIES_FILE")
     if cookies and os.path.exists(cookies):
         opcoes["cookiefile"] = cookies
+    import yt_dlp  # sob demanda: custa uns 22 MB e só a busca usa (0.13.1)
+
     try:
         with yt_dlp.YoutubeDL(opcoes) as ydl:
             info = ydl.extract_info(query, download=False)
