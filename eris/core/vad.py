@@ -4,16 +4,21 @@
 deliberada (não import cruzado entre repositórios) - o original na GAIA
 continua existindo, usado lá pro fallback de VAD do microfone local; esta
 cópia é só pra decidir onde uma fala capturada numa call do Discord termina
-(ver `eris/core/voz_captura.py`)."""
-import numpy as np
+(ver `eris/core/voz_captura.py`).
+
+O RMS sai do `audioop` da biblioteca padrão (0.13.1): o numpy, usado antes só
+nesta conta, custava uns 170 MB de memória fixa desde a partida do bot. A
+escala é a mesma (amostras int16 sem normalizar); a única diferença é que o
+`audioop.rms` devolve o valor truncado para inteiro, irrelevante para o
+limiar de 500."""
+import audioop
 
 
 class VoiceFilterRMS:
     LIMIAR_RMS = 500
 
     def calcular_rms(self, audio_data):
-        audio_int16 = np.frombuffer(audio_data, dtype=np.int16)
-        return np.sqrt(np.mean(audio_int16.astype(np.float64) ** 2))
+        return audioop.rms(audio_data, 2)
 
     def is_human_voice(self, audio_data, rate=16000):
         return self.calcular_rms(audio_data) > self.LIMIAR_RMS

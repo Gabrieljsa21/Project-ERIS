@@ -781,7 +781,9 @@ async def iniciar_bot(token, papel="principal"):
         intents.members = True  # 🔥 exigido pra moderação de membro (kick/ban/timeout/cargo) funcionar de forma confiável
     intents.voice_states = True  # 🔥 Intérprete/Tutora/Música - detectar canal esvaziando (on_voice_state_update), vale pros dois papéis
 
-    client = discord.Client(intents=intents)
+    # Cache de mensagens menor (padrão 1000): nada no ERIS lê o cache
+    # (reação vem por on_raw_reaction_add e moderação usa fetch_message).
+    client = discord.Client(intents=intents, max_messages=100)
     tree = app_commands.CommandTree(client)
     if principal:
         _registrar_slash_moderacao(tree)
