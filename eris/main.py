@@ -313,11 +313,11 @@ def _mostrar_versao_boot():
     try:
         commit = subprocess.run(
             ["git", "rev-parse", "--short", "HEAD"], cwd=PASTA_PROJETO,
-            capture_output=True, text=True, timeout=3,
+            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=3,
         ).stdout.strip()
         resumo = subprocess.run(
             ["git", "log", "-1", "--format=%cd %s", "--date=format:%d/%m %H:%M"], cwd=PASTA_PROJETO,
-            capture_output=True, text=True, timeout=3,
+            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=3,
         ).stdout.strip()
         if commit:
             print(f" [SISTEMA] Código carregado: commit {commit} - {resumo}")

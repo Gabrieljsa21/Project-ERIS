@@ -22,9 +22,11 @@ conhece o padrão de lá reconhecer na hora:
 - qualquer outro código (crash, exceção não tratada, kill externo): falha
   inesperada - espera (backoff) e reinicia sozinho.
 
-Roda escondido via pythonw.exe (ver `iniciar_eris.bat`) - print() vai pro
-log redirecionado pelo próprio `.bat` (`watchdog_principal.log`/
-`watchdog_musica.log`, na pasta de logs); a saída do PRÓPRIO ERIS (stdout/stderr do
+Roda escondido via pythonw.exe, pelo `iniciar_eris.bat` ou pela GAIA (que
+descarta a saída). Por isso `_log` grava direto em `watchdog_<papel>.log`, na
+pasta de logs, em vez de depender do redirecionamento do `.bat` (de 12/11 a
+08/12 de 2026 os reinícios ficaram sem causa registrada por causa disso).
+A saída do PRÓPRIO ERIS (stdout/stderr do
 subprocesso supervisionado) já vai pro `AAAA-MM-DD.log` de dentro dele
 mesmo (`eris/main.py::_RedirecionadorLog`), então o Popen aqui não precisa
 capturar/redirecionar isso de novo - só descarta (`DEVNULL`)."""
@@ -33,6 +35,8 @@ import subprocess
 import sys
 import time
 from datetime import datetime
+
+from eris.config import PASTA_LOGS
 
 EXIT_CODE_REINICIAR = 42
 EXIT_CODE_FECHAR = 43
@@ -54,12 +58,17 @@ def _papel_do_argv():
     return "musica" if len(sys.argv) > 1 and sys.argv[1].strip().lower() == "musica" else "principal"
 
 
-def _log(mensagem):
-    """Horário por linha (2026-09-02, pedido do usuário: "coloca horario tbm
-    no log" - sem isso não dava pra correlacionar uma queda registrada aqui
-    com o horário real de nada mais, nem cruzar com `AAAA-MM-DD.log`
-    do próprio ERIS - `_RedirecionadorLog` ganhou o mesmo tratamento lá)."""
-    print(f"[{datetime.now().strftime('%H:%M:%S')}] {mensagem}")
+def _log(papel, mensagem):
+    """Uma linha com data e hora em `watchdog_<papel>.log`, para cruzar com
+    o `AAAA-MM-DD.log` do próprio ERIS. Falha ao gravar nunca derruba o
+    watchdog."""
+    linha = f"{datetime.now().strftime('%Y-%m-%d %H:%M:%S')} {mensagem}\n"
+    try:
+        os.makedirs(PASTA_LOGS, exist_ok=True)
+        with open(os.path.join(PASTA_LOGS, f"watchdog_{papel}.log"), "a", encoding="utf-8") as arquivo:
+            arquivo.write(linha)
+    except OSError:
+        pass
 
 
 def supervisionar(papel, dormir=time.sleep):
@@ -67,8 +76,11 @@ def supervisionar(papel, dormir=time.sleep):
     if papel == "musica":
         argv.append("musica")
 
+    def _log_papel(mensagem):
+        _log(papel, mensagem)
+
     backoff = BACKOFF_INICIAL_SEGUNDOS
-    _log(f"[SISTEMA] Watchdog iniciado - supervisionando ERIS (papel \"{papel}\")")
+    _log_papel(f"[SISTEMA] Watchdog iniciado - supervisionando ERIS (papel \"{papel}\")")
 
     while True:
         inicio = time.time()
@@ -78,20 +90,20 @@ def supervisionar(papel, dormir=time.sleep):
         )
         codigo = processo.wait()
         duracao = time.time() - inicio
-        _log(f"[SISTEMA] ERIS (papel \"{papel}\") terminou (código {codigo}) depois de {duracao:.0f}s.")
+        _log_papel(f"[SISTEMA] ERIS (papel \"{papel}\") terminou (código {codigo}) depois de {duracao:.0f}s.")
 
         if codigo == EXIT_CODE_FECHAR:
-            _log("[SISTEMA] Fechamento pedido - watchdog encerrando.")
+            _log_papel("[SISTEMA] Fechamento pedido - watchdog encerrando.")
             return
 
         if duracao >= DURACAO_MINIMA_PARA_RESETAR_BACKOFF_SEGUNDOS:
             backoff = BACKOFF_INICIAL_SEGUNDOS
 
         if codigo == EXIT_CODE_REINICIAR:
-            _log("[SISTEMA] Reinício pedido - subindo de novo agora (sem esperar backoff).")
+            _log_papel("[SISTEMA] Reinício pedido - subindo de novo agora (sem esperar backoff).")
             continue
 
-        _log(f"[SISTEMA] Saída inesperada - reiniciando em {backoff}s (backoff exponencial)...")
+        _log_papel(f"[SISTEMA] Saída inesperada - reiniciando em {backoff}s (backoff exponencial)...")
         dormir(backoff)
         backoff = min(backoff * BACKOFF_MULTIPLICADOR, BACKOFF_MAXIMO_SEGUNDOS)
 

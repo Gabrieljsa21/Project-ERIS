@@ -7,6 +7,28 @@ Histórico de alto nível do que muda no ERIS, por versão. Ver
 
 ## [Unreleased]
 
+## [0.13.2] - 2026-12-08
+
+### Corrigido
+
+- **Comandos da GAIA depois do boot:** quando o ERIS sobe antes da GAIA, os
+  comandos dela (`/abrir`, `/jornalista` etc.) deixavam de aparecer até o
+  próximo reinício. Agora o ERIS tenta de novo a cada 15 s, por até 10
+  minutos, e os registra assim que a GAIA responder.
+- **Log do watchdog:** ligado pela GAIA, o watchdog não registrava por que o
+  bot caiu. Ele passa a gravar `watchdog_<papel>.log` sozinho, com data e
+  hora, na pasta de logs.
+- **Acento no log de boot:** o assunto do commit na linha "Código carregado"
+  saía com os acentos trocados.
+
+### Alterado
+
+- `docs/ARQUITETURA.md` caiu de 153 KB para uns 83 KB: as seções do
+  Colecionador viraram um resumo que aponta para o PANDORA.
+- `docs/TODO.md` junta as validações ao vivo num roteiro só, com o Stop e o
+  quiz, e ganha o item da causa dos reinícios.
+- A pasta `logs/` antiga saiu do repositório e do `.gitignore`.
+
 ## [0.13.1] - 2026-12-06
 
 ### Alterado
