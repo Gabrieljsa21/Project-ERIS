@@ -7,6 +7,20 @@ Histórico de alto nível do que muda no ERIS, por versão. Ver
 
 ## [Unreleased]
 
+## [0.13.4] - 2026-12-08
+
+### Corrigido
+
+- **`/loja garantir` e `/loja ver` com o desconto de Progressão:** o
+  garantir cobrava o preço cheio e o ver mostrava um preço diferente do que
+  o `/loja comprar` cobra. A correção veio com a mudança abaixo.
+
+### Alterado
+
+- **Comandos do Colecionador vêm do PANDORA:** `eris/comandos_pandora.py`
+  saiu; o ERIS chama `pandora.comandos.registrar(tree)` (PANDORA 0.5.0).
+  Mudar um comando do Colecionador não pede mais PR aqui.
+
 ## [0.13.3] - 2026-12-08
 
 ### Corrigido

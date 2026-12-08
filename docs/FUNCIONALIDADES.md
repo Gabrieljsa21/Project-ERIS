@@ -1,6 +1,6 @@
 # Funcionalidades do ERIS
 
-Estado atual do que o bot faz, conferido no código (`eris/bot.py`, `eris/comandos_pandora.py`, `eris/api_bridge.py`). O histórico fica no `CHANGELOG.md`.
+Estado atual do que o bot faz, conferido no código (`eris/bot.py`, `eris/api_bridge.py`; os comandos do Colecionador vêm de `pandora/comandos.py`). O histórico fica no `CHANGELOG.md`.
 
 O ERIS roda em duas instâncias. A `principal` cuida de tudo, menos música. A `musica` é um bot Discord próprio, só com `/musica`, `/musica_admin` e `/caos`.
 
