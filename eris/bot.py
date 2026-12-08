@@ -48,6 +48,11 @@ _scheduler_worldboss = None
 _scheduler_batalha = None
 _musica_retomada = False
 _vigia_stop = None  # tarefa do campeão da semana do Stop (eris/core/stop.py)
+_busca_comandos_gaia = None  # nova tentativa dos comandos da GAIA (_buscar_comandos_gaia_depois)
+
+# Nova tentativa dos comandos da GAIA: a cada 15 s por até 10 min.
+INTERVALO_BUSCA_COMANDOS_GAIA = 15
+TENTATIVAS_BUSCA_COMANDOS_GAIA = 40
 
 
 def _carregar_pandora(papel):
@@ -309,9 +314,9 @@ def _registrar_slash_comandos_gaia(tree, metadados):
     (`info["argumento"]`).
 
     Sem sincronização automática de comando novo - só pega a lista atual no
-    boot; um comando adicionado do lado da GAIA só aparece aqui depois de
-    reiniciar o ERIS (mesmo padrão de qualquer satélite que depende de
-    metadados buscados 1x da GAIA)."""
+    boot (ou na primeira resposta da GAIA, ver `_buscar_comandos_gaia_depois`);
+    um comando adicionado do lado da GAIA só aparece aqui depois de
+    reiniciar o ERIS."""
 
     async def _executar(interaction, comando, argumento):
         if not await _somente_dono(interaction):
@@ -349,6 +354,29 @@ def _registrar_slash_comandos_gaia(tree, metadados):
             continue
         callback = _com_argumento(nome, info["argumento"]) if info.get("argumento") else _sem_argumento(nome)
         tree.add_command(app_commands.Command(name=nome, description=info.get("descricao") or nome, callback=callback))
+
+
+async def _buscar_comandos_gaia_depois(tree, intervalo=None, tentativas=None):
+    """A GAIA costuma subir junto com o ERIS e ainda não escutar no boot
+    (log de 2026-12-06/07: todas as partidas sem os comandos dela). Tenta de
+    novo em segundo plano e, quando a lista chega, registra e sincroniza.
+    Devolve True se registrou."""
+    intervalo = INTERVALO_BUSCA_COMANDOS_GAIA if intervalo is None else intervalo
+    tentativas = TENTATIVAS_BUSCA_COMANDOS_GAIA if tentativas is None else tentativas
+    for _ in range(tentativas):
+        await asyncio.sleep(intervalo)
+        metadados = await asyncio.to_thread(gaia_webhook.obter_comandos_gaia)
+        if metadados is None:
+            continue
+        _registrar_slash_comandos_gaia(tree, metadados)
+        try:
+            sincronizados = await tree.sync()
+            print(f" [ERIS] Comandos da GAIA registrados depois do boot ({len(sincronizados)} slash command(s) sincronizado(s)).")
+        except Exception as e:
+            print(f" [ERIS] Erro ao sincronizar os comandos da GAIA: {e}")
+        return True
+    print(" [ERIS] GAIA não respondeu em 10 min; comandos dela ficam fora até reiniciar o ERIS.")
+    return False
 
 
 def _voice_channel_do_autor(interaction):
@@ -785,6 +813,7 @@ async def iniciar_bot(token, papel="principal"):
     # (reação vem por on_raw_reaction_add e moderação usa fetch_message).
     client = discord.Client(intents=intents, max_messages=100)
     tree = app_commands.CommandTree(client)
+    metadados_comandos_gaia = {}
     if principal:
         _registrar_slash_moderacao(tree)
         _registrar_slash_exportar(tree, token)
@@ -794,11 +823,11 @@ async def iniciar_bot(token, papel="principal"):
         _registrar_slash_lista_desejo(tree)
         _registrar_slash_stop(tree)
         _registrar_slash_quiz(tree)
-        # 🔥 Busca síncrona de boot (2026-09-17) - se a GAIA estiver fora do
-        # ar agora, sobe sem esses slash commands nessa sessão (reiniciar o
-        # ERIS depois dela subir resolve, ver gaia_webhook.obter_comandos_gaia).
+        # Comandos de ação da GAIA: se ela ainda não subiu (comum quando as
+        # duas partem juntas), `on_ready` tenta de novo em segundo plano.
         metadados_comandos_gaia = await asyncio.to_thread(gaia_webhook.obter_comandos_gaia)
-        _registrar_slash_comandos_gaia(tree, metadados_comandos_gaia)
+        if metadados_comandos_gaia is not None:
+            _registrar_slash_comandos_gaia(tree, metadados_comandos_gaia)
         # Botões de aprovação do THOTH nas DMs dos donos respondem mesmo
         # depois de um reinício (2026-11-13, ver `thoth.BotaoThoth`).
         client.add_dynamic_items(thoth.BotaoThoth, thoth.BotaoPerguntaThoth)
@@ -818,7 +847,7 @@ async def iniciar_bot(token, papel="principal"):
 
     @client.event
     async def on_ready():
-        global _client_atual, _slash_ja_sincronizado, _auto_colecionador, _auto_colecionador_usuarios, _sincronizador_catalogo, _scheduler_worldboss, _scheduler_batalha, _musica_retomada, _vigia_stop
+        global _client_atual, _slash_ja_sincronizado, _auto_colecionador, _auto_colecionador_usuarios, _sincronizador_catalogo, _scheduler_worldboss, _scheduler_batalha, _musica_retomada, _vigia_stop, _busca_comandos_gaia
         _client_atual = client
         mensagens.definir_client(client)
         print(f" [ERIS] Bot conectado como {client.user} (papel \"{papel}\").")
@@ -870,6 +899,8 @@ async def iniciar_bot(token, papel="principal"):
                 _slash_ja_sincronizado = True
             except Exception as e:
                 print(f" [ERIS] Erro ao sincronizar slash commands: {e}")
+        if principal and metadados_comandos_gaia is None and _busca_comandos_gaia is None:
+            _busca_comandos_gaia = asyncio.create_task(_buscar_comandos_gaia_depois(tree))
 
     if principal:
         @client.event

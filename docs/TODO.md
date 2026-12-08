@@ -2,44 +2,49 @@
 
 Só pendências. Item concluído sai daqui e vai para o `CHANGELOG.md` (e para o `ARQUITETURA.md`, se for decisão técnica).
 
-## Pendências conhecidas (da extração de 2026-08-24)
+## Pendências
 
-### Validar contra um servidor/bot Discord real
+### Roteiro de validação ao vivo
 
-**Prioridade:** Alta | **Complexidade:** Baixa
+**Prioridade:** Alta | **Complexidade:** Baixa (depende de você no Discord)
 
-Nenhum dos módulos foi testado com um token/servidor de verdade ainda (o
-ambiente onde foram escritos não tem acesso a isso), EXCETO a voz por call
-(`/conversar entrar`), validada de ponta a ponta com sucesso em
-2026-08-25 depois de uma sessão real de debugging (3 causas raiz
-distintas, ver "Voz na call: bloqueio DAVE e fork do voice_recv" no ARQUITETURA.md).
-Ainda faltam: conectar com um token real focado em texto, uma
-conversa por DM de ponta a ponta, um comando de moderação de cada grupo
-(`/moderacao`, `/mensagem`, `/canal`, `/cargo`), uma exportação de canal
-(`/exportar`), e o mesmo teste de voz pro Intérprete/Tutora especificamente
-(só o Modo Conversa foi validado até agora).
+Só a voz do Modo Conversa foi validada num servidor de verdade (2026-08-25).
+O resto passou só pela suíte local. Marque o que conferir e tire do arquivo.
 
-### Validar ao vivo as mudanças da 0.3.0
+Texto e moderação (papel "principal"):
+- [ ] conversa por DM de ponta a ponta com a GAIA;
+- [ ] um comando de cada grupo: `/moderacao`, `/mensagem`, `/canal`, `/cargo`;
+- [ ] `/exportar` de um canal;
+- [ ] `/jornalista` demorado (timeout de 90 s);
+- [ ] comandos da GAIA (`/abrir` etc.) presentes depois de ligar o ERIS antes da GAIA (0.13.2: entram sozinhos até 10 min depois).
 
-**Prioridade:** Alta | **Complexidade:** Baixa
+Jogos:
+- [ ] `/stop jogar rodadas:3`, botão "Próxima rodada" e `/stop config` com categoria própria;
+- [ ] `/quiz jogar` com dois jogadores e o tema Palavras (CALLIOPE ligada) e sem ela;
+- [ ] partida de Stop com a CALLIOPE desligada (correção só por voto).
 
-Testado só com a suíte local (`python -m pytest`, 31 testes) e com o registro
-dos comandos sem conectar ao Discord. Falta conferir numa call e num servidor
-de verdade: (1) clicar 👍/▶️/📋 num "Tocando agora" depois de reiniciar o papel
-"musica" (botões persistentes); (2) `/pandora`, `/wa` e `/pandora_admin` depois
-da separação para `eris/comandos_pandora.py`; (3) um `/jornalista` demorado
-(timeout de 90 s); (4) o papel "musica" subindo com o PANDORA indisponível.
+THOTH (DM com botões):
+- [ ] Enviar, Editar e Descartar numa DM de aprovação;
+- [ ] clicar depois de reiniciar o papel "principal" (botões persistentes, "Editar" preenchido);
+- [ ] envio pelo WhatsApp perto dos 60 s (timeout de 120 s do lado do ERIS);
+- [ ] DM longa dividida em duas mensagens: status e botões desabilitados.
 
-### Validar ao vivo os botões do THOTH (0.5.0)
+Colecionador e voz:
+- [ ] `/pandora`, `/wa` e `/pandora_admin`;
+- [ ] Intérprete e Tutora por voz numa call.
 
-**Prioridade:** Alta | **Complexidade:** Baixa
+Papel "musica" (hoje desligado por escolha sua; vale quando for usá-lo):
+- [ ] 👍, ▶️ e 📋 num "Tocando agora" depois de reiniciar o papel;
+- [ ] o papel subindo com o PANDORA indisponível.
 
-Testado só com mocks. Falta, com a GAIA já chamando `/notificar_donos_com_botoes`:
-(1) receber a DM e clicar Enviar, Editar e Descartar; (2) clicar depois de
-reiniciar o papel "principal" (botões persistentes e "Editar" preenchido);
-(3) um envio pelo WhatsApp perto dos 60 s (timeout de 120 s do lado do ERIS);
-(4) a linha de status e os botões desabilitados numa DM longa, dividida em
-duas mensagens.
+### Causa dos reinícios do papel "principal"
+
+**Prioridade:** Média | **Complexidade:** Média
+
+Em 2026-12-07 o processo do bot foi religado 10 vezes, com o watchdog de pé
+desde 02/12. A saída do watchdog ia para o nada quando a GAIA o liga, então a
+causa não ficou registrada. Desde a 0.13.2 ele grava `watchdog_principal.log`
+sozinho: depois de alguns dias, ler os códigos de saída e investigar.
 
 ### Mover `eris/comandos_pandora.py` para o PANDORA
 
@@ -56,7 +61,7 @@ tempo, por isso ficou de fora da 0.3.0.
 
 Quando o upstream (`imayhaveborkedit/discord-ext-voice-recv`) mesclar a PR #54
 (ou equivalente) e lançar versão, ou o `py-cord` ganhar recepção com DAVE,
-voltar para o pacote oficial. Histórico completo do bloqueio e do fork em
+voltar para o pacote oficial. Conferido em 2026-12-08: a PR #54 continua aberta. Histórico completo do bloqueio e do fork em
 `ARQUITETURA.md`, "Voz na call: bloqueio DAVE e fork do voice_recv".
 
 ## Roadmap futuro (registrado, sem decisão de design específica ainda)

@@ -259,13 +259,11 @@ def obter_comandos_gaia():
     """Metadados (nome/descrição/argumento) dos comandos de ação que a GAIA
     expõe (`core/agent/comandos.py`) - chamado 1x no boot do bot (ver
     `eris/bot.py::iniciar_bot`) pra registrar o slash command nativo
-    correspondente. Devolve listas vazias (sem slash command nenhum desses
-    nessa sessão) se a GAIA estiver fora do ar - reiniciar o ERIS depois
-    dela subir resolve, mesmo raciocínio de qualquer outro satélite que
-    depende da GAIA estar de pé."""
+    correspondente. Devolve None se a GAIA não respondeu: o bot tenta de
+    novo em segundo plano (`eris/bot.py::_buscar_comandos_gaia_depois`)."""
     resultado = _get("/eris/comandos")
     if not resultado:
-        return {"sincronos": [], "assincronos": []}
+        return None
     return {"sincronos": resultado.get("sincronos", []), "assincronos": resultado.get("assincronos", [])}
 
 
