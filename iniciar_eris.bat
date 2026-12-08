@@ -15,8 +15,9 @@ rem pedido do usuario: "o bot de musica ficava caindo direto... quero evitar
 rem isso tbm"). Controle pelo icone (so o papel "principal" mostra um -
 rem "musica" e controlada a distancia por ele, ver eris/tray.py). Logs vao
 rem pra %LOCALAPPDATA%\Ecossistema\ERIS\Logs\AAAA-MM-DD.log (as 2 instancias, mesmo
-rem arquivo); o watchdog em si loga em watchdog_principal.log/watchdog_musica.log
-rem na mesma pasta.
+rem arquivo); o watchdog grava sozinho watchdog_principal.log/watchdog_musica.log
+rem na mesma pasta. A saida dele vai para nul: redirecionar com >> para o mesmo
+rem arquivo o travava e o watchdog nao conseguia gravar (0.13.3).
 rem Pra debug com console de verdade, SEM watchdog nem tray:
 rem ".venv\Scripts\python.exe -m eris.main" (ou "... musica") direto neste
 rem terminal.
@@ -34,18 +35,18 @@ if /i "%~1"=="musica" goto :musica
 if /i "%~1"=="principal" goto :principal
 
 echo Iniciando ERIS (principal + musica) em segundo plano - use o icone na bandeja do sistema.
-start "" /B ".venv\Scripts\pythonw.exe" -m eris.watchdog < nul >> "%PASTA_LOGS%\watchdog_principal.log" 2>&1
-start "" /B ".venv\Scripts\pythonw.exe" -m eris.watchdog musica < nul >> "%PASTA_LOGS%\watchdog_musica.log" 2>&1
+start "" /B ".venv\Scripts\pythonw.exe" -m eris.watchdog < nul > nul 2>&1
+start "" /B ".venv\Scripts\pythonw.exe" -m eris.watchdog musica < nul > nul 2>&1
 goto :fim
 
 :principal
 echo Iniciando ERIS (so principal) em segundo plano.
-start "" /B ".venv\Scripts\pythonw.exe" -m eris.watchdog < nul >> "%PASTA_LOGS%\watchdog_principal.log" 2>&1
+start "" /B ".venv\Scripts\pythonw.exe" -m eris.watchdog < nul > nul 2>&1
 goto :fim
 
 :musica
 echo Iniciando ERIS (so musica) em segundo plano.
-start "" /B ".venv\Scripts\pythonw.exe" -m eris.watchdog musica < nul >> "%PASTA_LOGS%\watchdog_musica.log" 2>&1
+start "" /B ".venv\Scripts\pythonw.exe" -m eris.watchdog musica < nul > nul 2>&1
 goto :fim
 
 :fim

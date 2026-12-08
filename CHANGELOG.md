@@ -7,6 +7,15 @@ Histórico de alto nível do que muda no ERIS, por versão. Ver
 
 ## [Unreleased]
 
+## [0.13.3] - 2026-12-08
+
+### Corrigido
+
+- **Log do watchdog, de novo:** aberto pelo atalho, o `.bat` deixava o
+  `watchdog_<papel>.log` travado e a gravação nova da 0.13.2 falhava sem
+  aviso. O `.bat` não redireciona mais nada para esse arquivo, e uma queda
+  do próprio watchdog vai para ele com o traceback.
+
 ## [0.13.2] - 2026-12-08
 
 ### Corrigido

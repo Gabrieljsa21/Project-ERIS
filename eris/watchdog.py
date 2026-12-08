@@ -22,10 +22,11 @@ conhece o padrão de lá reconhecer na hora:
 - qualquer outro código (crash, exceção não tratada, kill externo): falha
   inesperada - espera (backoff) e reinicia sozinho.
 
-Roda escondido via pythonw.exe, pelo `iniciar_eris.bat` ou pela GAIA (que
-descarta a saída). Por isso `_log` grava direto em `watchdog_<papel>.log`, na
-pasta de logs, em vez de depender do redirecionamento do `.bat` (de 12/11 a
-08/12 de 2026 os reinícios ficaram sem causa registrada por causa disso).
+Roda escondido via pythonw.exe, pelo `iniciar_eris.bat` ou pela GAIA, e os
+dois descartam a saída. Por isso `_log` grava direto em `watchdog_<papel>.log`,
+na pasta de logs (de 12/11 a 08/12 de 2026 os reinícios ficaram sem causa
+registrada). O `.bat` não pode redirecionar para esse arquivo: o `>>` do cmd
+o abre sem compartilhar escrita e o `_log` falhava (0.13.3).
 A saída do PRÓPRIO ERIS (stdout/stderr do
 subprocesso supervisionado) já vai pro `AAAA-MM-DD.log` de dentro dele
 mesmo (`eris/main.py::_RedirecionadorLog`), então o Popen aqui não precisa
@@ -34,6 +35,7 @@ import os
 import subprocess
 import sys
 import time
+import traceback
 from datetime import datetime
 
 from eris.config import PASTA_LOGS
@@ -108,5 +110,16 @@ def supervisionar(papel, dormir=time.sleep):
         backoff = min(backoff * BACKOFF_MULTIPLICADOR, BACKOFF_MAXIMO_SEGUNDOS)
 
 
+def main():
+    """Ninguém lê a saída do watchdog (o `.bat` e a GAIA a mandam para o
+    nada), então uma exceção dele vai com o traceback para o próprio log."""
+    papel = _papel_do_argv()
+    try:
+        supervisionar(papel)
+    except Exception:
+        _log(papel, f"[SISTEMA] Watchdog caiu:\n{traceback.format_exc()}")
+        raise
+
+
 if __name__ == "__main__":
-    supervisionar(_papel_do_argv())
+    main()

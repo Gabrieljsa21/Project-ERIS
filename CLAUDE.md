@@ -5,12 +5,12 @@ Bot de Discord do ecossistema, com API local em `127.0.0.1:8772` (só no papel p
 ## Ao mudar o código
 
 - Contrato HTTP (rota, campo, formato) ou webhook reverso (`eris/integrations/gaia_webhook.py`) mudou: a PR da GAIA que acompanha sobe junto e os processos são reiniciados juntos.
-- Comandos de ação da GAIA (`/abrir`, `/jornalista` etc.) não são escritos aqui: o ERIS busca a lista em `GET /eris/comandos` da GAIA no boot. Comando novo do lado da GAIA só aparece depois de reiniciar o ERIS.
+- Comandos de ação da GAIA (`/abrir`, `/jornalista` etc.) não são escritos aqui: o ERIS busca a lista em `GET /eris/comandos` da GAIA no boot (se ela ainda não subiu, tenta de novo por até 10 min). Comando novo do lado da GAIA só aparece depois de reiniciar o ERIS.
 - Moderação e exportação só aceitam donos (`seguranca.eh_dono`, tabela `donos` do `data/eris.db`), nunca cargo de administrador. `/musica_admin` e `/pandora_admin` usam permissão de administrador do servidor.
 - Os papéis `principal` e `musica` são processos separados de propósito (uma queda não derruba a outra). Comando novo precisa decidir em qual papel registra, em `iniciar_bot` de `eris/bot.py`.
 - O PANDORA é importado em tempo de execução (`_carregar_pandora`): no papel `principal` ele é obrigatório, no `musica` só o auto-colecionador.
 - Dados em `data/` (`eris.db`, JSONs, exportações) ficam fora do git. Token só no `.env` e no `.env.musica`, nunca em log: toda saída passa por `eris/seguranca_log.py`.
-- Log em `%LOCALAPPDATA%\Ecossistema\ERIS\Logs\` (`PASTA_LOGS` em `eris/config.py`): `AAAA-MM-DD.log` gravado por `eris/main.py` com 30 dias de retenção, `crash_<papel>.log` e `watchdog_<papel>.log` (redirecionado por `iniciar_eris.bat`). Antes de perguntar ao usuário o que aconteceu, ler o log.
+- Log em `%LOCALAPPDATA%\Ecossistema\ERIS\Logs\` (`PASTA_LOGS` em `eris/config.py`): `AAAA-MM-DD.log` gravado por `eris/main.py` com 30 dias de retenção, `crash_<papel>.log` e `watchdog_<papel>.log` (gravado pelo próprio watchdog; nada pode redirecionar saída para ele, ou o arquivo trava). Antes de perguntar ao usuário o que aconteceu, ler o log.
 - Testes: `.venv\Scripts\python.exe -m pytest` (pasta `testes/`, arquivos `testar_*.py`).
 
 ## Ao subir para o git

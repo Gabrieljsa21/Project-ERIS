@@ -53,3 +53,15 @@ def testar_log_vai_para_arquivo_proprio(monkeypatch, tmp_path):
     linhas = (tmp_path / "watchdog_musica.log").read_text(encoding="utf-8").splitlines()
     assert "terminou (código 1)" in linhas[1]
     assert linhas[-1].endswith("watchdog encerrando.")
+
+
+def testar_queda_do_watchdog_vai_com_traceback(monkeypatch, tmp_path):
+    def popen(*_, **__):
+        raise OSError("sem python")
+
+    monkeypatch.setattr(watchdog.subprocess, "Popen", popen)
+    monkeypatch.setattr(watchdog.sys, "argv", ["watchdog"])
+    with pytest.raises(OSError):
+        watchdog.main()
+    texto = (tmp_path / "watchdog_principal.log").read_text(encoding="utf-8")
+    assert "Watchdog caiu" in texto and "OSError: sem python" in texto

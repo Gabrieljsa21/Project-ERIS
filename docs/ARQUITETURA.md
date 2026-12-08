@@ -22,7 +22,11 @@ teve que desenhar essa fronteira do zero, não só mover código.
   `watchdog_<papel>.log`, mas a GAIA liga o watchdog com a saída descartada.
   De 12/11 a 08/12 os reinícios ficaram sem código de saída registrado.
   `_log` grava direto no arquivo, com data e hora; falha ao gravar nunca
-  derruba o watchdog.
+  derruba o watchdog. Na 0.13.2 o `.bat` ainda redirecionava com `>>` para o
+  mesmo arquivo, e o cmd o abre sem compartilhar escrita: o `_log` falhava
+  calado quando o ERIS subia pelo `.bat`. Na 0.13.3 o `.bat` manda a saída
+  para `nul` e `watchdog.main` grava o traceback de uma queda do próprio
+  watchdog.
 - **Saída do git no boot:** o `subprocess.run` decodificava pelo código de
   página do Windows e estragava o acento do assunto do commit; agora pede
   UTF-8.
