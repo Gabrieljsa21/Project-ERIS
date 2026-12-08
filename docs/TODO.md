@@ -46,15 +46,6 @@ desde 02/12. A saída do watchdog ia para o nada quando a GAIA o liga, então a
 causa não ficou registrada. Desde a 0.13.2 ele grava `watchdog_principal.log`
 sozinho: depois de alguns dias, ler os códigos de saída e investigar.
 
-### Mover `eris/comandos_pandora.py` para o PANDORA
-
-**Prioridade:** Média | **Complexidade:** Média
-
-O ERIS ainda registra os comandos do Colecionador (agora num módulo
-próprio, fora do `bot.py`). O dono natural é o PANDORA: ele expor
-`registrar(tree)` e o ERIS só chamar. Envolve os dois repositórios ao mesmo
-tempo, por isso ficou de fora da 0.3.0.
-
 ### Retirar o fork `discord-ext-voice-recv-dave`
 
 **Prioridade:** Baixa | **Complexidade:** Baixa

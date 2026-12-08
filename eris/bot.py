@@ -818,8 +818,8 @@ async def iniciar_bot(token, papel="principal"):
         _registrar_slash_moderacao(tree)
         _registrar_slash_exportar(tree, token)
         _registrar_slash_voz(tree)
-        from eris import comandos_pandora
-        comandos_pandora.registrar(tree)
+        # Comandos do Colecionador moram no PANDORA desde a 0.5.0 dele.
+        importlib.import_module("pandora.comandos").registrar(tree)
         _registrar_slash_lista_desejo(tree)
         _registrar_slash_stop(tree)
         _registrar_slash_quiz(tree)

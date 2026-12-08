@@ -647,8 +647,11 @@ O Colecionador nasceu no ERIS em 2026-08-29 e foi extraído no mesmo dia para o
 painéis, economia e banco (`Project-PANDORA/docs/ARQUITETURA.md`). O ERIS só:
 
 - importa o pacote em tempo de execução (`_carregar_pandora` em `eris/bot.py`);
-- registra os comandos `/pandora`, `/wa`, `/pandora_admin` e afins
-  (`eris/comandos_pandora.py`, `registrar(tree)`);
+- chama `pandora.comandos.registrar(tree)`, que traz `/pandora`, `/wa`,
+  `/loja`, `/pandora_admin` e afins. Até a 0.13.3 esses comandos moravam
+  aqui (`eris/comandos_pandora.py`); mudar uma regra pedia PR nos dois
+  repositórios, e o `/loja garantir` chegou a cobrar sem o desconto que o
+  PANDORA 0.4.0 criou. Desde a 0.13.4 (PANDORA 0.5.0) moram lá;
 - liga os agendadores (auto-colecionador, catálogo, World Boss, batalha) no `on_ready`.
 
 Lição do Discord que vale para todo o ERIS: comando que faz trabalho lento chama
