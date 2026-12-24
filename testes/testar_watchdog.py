@@ -1,3 +1,8 @@
+import os
+import signal
+import subprocess
+import sys
+
 import pytest
 
 from eris import watchdog
@@ -65,3 +70,24 @@ def testar_queda_do_watchdog_vai_com_traceback(monkeypatch, tmp_path):
         watchdog.main()
     texto = (tmp_path / "watchdog_principal.log").read_text(encoding="utf-8")
     assert "Watchdog caiu" in texto and "OSError: sem python" in texto
+
+
+def testar_log_diz_quem_encerrou(monkeypatch, tmp_path):
+    _rodar(monkeypatch, [15, watchdog.EXIT_CODE_FECHAR], [100, 1])
+    texto = (tmp_path / "watchdog_musica.log").read_text(encoding="utf-8")
+    assert 'Motivo: encerrado por outro programa, como o "Reiniciar tudo" da GAIA. Religando em 5s.' in texto
+
+
+def testar_explicar_saida_separa_queda_nativa_de_encerramento():
+    assert "0xC0000005" in watchdog.explicar_saida("principal", 0xC0000005)
+    assert "crash_principal.log" in watchdog.explicar_saida("principal", 0xC0000005)
+    assert "PowerShell" in watchdog.explicar_saida("principal", 4294967295)
+    assert "Windows" in watchdog.explicar_saida("principal", 1073807364)
+    assert watchdog.explicar_saida("principal", 7) == "motivo desconhecido"
+
+
+def testar_encerramento_por_fora_no_windows_sai_com_codigo_15():
+    """`os.kill` termina o processo como o psutil do "Reiniciar tudo" da GAIA."""
+    processo = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"], creationflags=subprocess.CREATE_NO_WINDOW)
+    os.kill(processo.pid, signal.SIGTERM)
+    assert processo.wait(timeout=10) == 15

@@ -19,8 +19,8 @@ conhece o padrão de lá reconhecer na hora:
   que reseta pro valor inicial), já que não foi uma falha.
 - EXIT_CODE_FECHAR: usuário pediu pra desligar de vez (tray local ou
   comando remoto "FECHAR") - watchdog não reinicia, encerra também.
-- qualquer outro código (crash, exceção não tratada, kill externo): falha
-  inesperada - espera (backoff) e reinicia sozinho.
+- qualquer outro código (crash, exceção não tratada, kill externo): espera
+  (backoff), reinicia sozinho e grava o motivo (`explicar_saida`).
 
 Roda escondido via pythonw.exe, pelo `iniciar_eris.bat` ou pela GAIA, e os
 dois descartam a saída. Por isso `_log` grava direto em `watchdog_<papel>.log`,
@@ -29,7 +29,7 @@ registrada). O `.bat` não pode redirecionar para esse arquivo: o `>>` do cmd
 o abre sem compartilhar escrita e o `_log` falhava (0.13.3).
 A saída do PRÓPRIO ERIS (stdout/stderr do
 subprocesso supervisionado) já vai pro `AAAA-MM-DD.log` de dentro dele
-mesmo (`eris/main.py::_RedirecionadorLog`), então o Popen aqui não precisa
+mesmo (`eris/main.py::_ativar_log`), então o Popen aqui não precisa
 capturar/redirecionar isso de novo - só descarta (`DEVNULL`)."""
 import os
 import subprocess
@@ -54,6 +54,29 @@ DURACAO_MINIMA_PARA_RESETAR_BACKOFF_SEGUNDOS = 60
 
 PASTA_PROJETO = os.path.dirname(os.path.abspath(__file__))
 PASTA_PROJETO = os.path.dirname(PASTA_PROJETO)
+
+
+# O que cada código diz sobre quem encerrou o processo. Os 23 reinícios com
+# código 15 de 10 a 24/12/2026 coincidiram, todos, com a volta dos outros
+# satélites: era o "Reiniciar tudo" da GAIA, nunca uma queda do bot.
+_MOTIVOS_DE_SAIDA = {
+    0: "a conexão com o Discord terminou sem ninguém pedir",
+    1: "exceção do Python (traceback no log do dia) ou taskkill",
+    15: "encerrado por outro programa, como o \"Reiniciar tudo\" da GAIA",
+    0xFFFFFFFF: "encerrado à força pelo PowerShell (Stop-Process)",
+    0x40010004: "o Windows encerrou a sessão",
+    0xC000013A: "o console do processo foi fechado",
+}
+_PRIMEIRO_CODIGO_NATIVO = 0xC0000000
+
+
+def explicar_saida(papel, codigo):
+    codigo &= 0xFFFFFFFF
+    if codigo in _MOTIVOS_DE_SAIDA:
+        return _MOTIVOS_DE_SAIDA[codigo]
+    if codigo >= _PRIMEIRO_CODIGO_NATIVO:
+        return f"queda nativa 0x{codigo:08X} (pilha em crash_{papel}.log)"
+    return "motivo desconhecido"
 
 
 def _papel_do_argv():
@@ -105,7 +128,7 @@ def supervisionar(papel, dormir=time.sleep):
             _log_papel("[SISTEMA] Reinício pedido - subindo de novo agora (sem esperar backoff).")
             continue
 
-        _log_papel(f"[SISTEMA] Saída inesperada - reiniciando em {backoff}s (backoff exponencial)...")
+        _log_papel(f"[SISTEMA] Motivo: {explicar_saida(papel, codigo)}. Religando em {backoff}s.")
         dormir(backoff)
         backoff = min(backoff * BACKOFF_MULTIPLICADOR, BACKOFF_MAXIMO_SEGUNDOS)
 

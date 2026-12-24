@@ -9,7 +9,9 @@ Só pendências. Item concluído sai daqui e vai para o `CHANGELOG.md` (e para o
 **Prioridade:** Alta | **Complexidade:** Baixa (depende de você no Discord)
 
 Só a voz do Modo Conversa foi validada num servidor de verdade (2026-08-25).
-O resto passou só pela suíte local. Marque o que conferir e tire do arquivo.
+O resto passou só pela suíte local, que cobre o registro dos comandos, a
+trava de dono, os botões do THOTH (inclusive "Editar" depois de reiniciar) e o
+papel "musica" sem o PANDORA. Marque o que conferir e tire do arquivo.
 
 Texto e moderação (papel "principal"):
 - [ ] conversa por DM de ponta a ponta com a GAIA;
@@ -37,22 +39,14 @@ Papel "musica" (hoje desligado por escolha sua; vale quando for usá-lo):
 - [ ] 👍, ▶️ e 📋 num "Tocando agora" depois de reiniciar o papel;
 - [ ] o papel subindo com o PANDORA indisponível.
 
-### Causa dos reinícios do papel "principal"
-
-**Prioridade:** Média | **Complexidade:** Média
-
-Em 2026-12-07 o processo do bot foi religado 10 vezes, com o watchdog de pé
-desde 02/12. A saída do watchdog ia para o nada quando a GAIA o liga, então a
-causa não ficou registrada. Desde a 0.13.2 ele grava `watchdog_principal.log`
-sozinho: depois de alguns dias, ler os códigos de saída e investigar.
-
 ### Retirar o fork `discord-ext-voice-recv-dave`
 
 **Prioridade:** Baixa | **Complexidade:** Baixa
 
 Quando o upstream (`imayhaveborkedit/discord-ext-voice-recv`) mesclar a PR #54
 (ou equivalente) e lançar versão, ou o `py-cord` ganhar recepção com DAVE,
-voltar para o pacote oficial. Conferido em 2026-12-08: a PR #54 continua aberta. Histórico completo do bloqueio e do fork em
+voltar para o pacote oficial. Conferido em 2026-12-24: a PR #54 continua
+aberta e a última versão do pacote oficial é a 0.5.2a179, de junho de 2025. Histórico completo do bloqueio e do fork em
 `ARQUITETURA.md`, "Voz na call: bloqueio DAVE e fork do voice_recv".
 
 ## Roadmap futuro (registrado, sem decisão de design específica ainda)

@@ -7,7 +7,6 @@ Discord), continua rodando/respondendo moderação e exportação mesmo se a
 GAIA estiver fechada - só a conversa/comandos que dependem de conteúdo
 ficam indisponíveis nesse caso (ver `eris/bot.py`)."""
 import asyncio
-import datetime
 import faulthandler
 import logging
 import os
@@ -44,8 +43,8 @@ _ARQUIVO_ENV = ".env.musica" if PAPEL == "musica" else ".env"
 # em silêncio.
 load_dotenv(os.path.join(PASTA_PROJETO, _ARQUIVO_ENV), override=True)
 
-from eris import bot, db, tray  # noqa: E402
-from eris.seguranca_log import limpar_segredos  # noqa: E402
+from eris import bot, db, registro, tray  # noqa: E402
+from eris.seguranca_log import FormatadorSemSegredos  # noqa: E402
 from eris.api_bridge import iniciar_servidor_api  # noqa: E402
 from eris.config import PASTA_LOGS, PORTA_INSTANCIA_UNICA, PORTA_INSTANCIA_UNICA_MUSICA  # noqa: E402
 from eris.watchdog import EXIT_CODE_FECHAR  # noqa: E402
@@ -59,124 +58,25 @@ _socket_instancia_unica = None
 _arquivo_faulthandler = None
 
 
-class _RedirecionadorLog:
-    """Espelha stdout/stderr pra `AAAA-MM-DD.log` na pasta de logs (reabre sozinho se o
-    processo atravessar a meia-noite) - achado real 2026-08-25, depurando por
-    que o Modo Conversa não respondia numa call: `pythonw.exe` (sem console,
-    como o ERIS sempre roda em produção) descarta todo `print()` no vazio, e
-    não sobra NENHUM registro pra diagnosticar o que deu errado aqui (do lado
-    da GAIA só se vê o efeito - "não chegou pedido nenhum" - nunca a causa).
-    Mesmo espírito do `LogRedirector` da GAIA (`ui/qt_painel.py`), bem mais
-    simples - sem widget de Painel pra espelhar (o ERIS não tem GUI)."""
-
-    def __init__(self, stream_original):
-        self._stream_original = stream_original
-        self._arquivo = None
-        self._data_arquivo = None
-        # 🔥 Horário por linha (2026-09-02, pedido do usuário depois de tentar
-        # investigar uma queda do papel "principal" sem conseguir correlacionar
-        # nada no log com o horário real - "coloca horario tbm no log") - só
-        # no INÍCIO de cada linha nova, nunca no meio de um `print()` picado em
-        # várias chamadas de `write()` (`sep`/`end` do print sempre viram
-        # `write()`s separados).
-        self._inicio_de_linha = True
-
-    def _garantir_arquivo(self):
-        hoje = datetime.date.today().isoformat()
-        if self._arquivo is not None and self._data_arquivo == hoje:
-            return
-        if self._arquivo is not None:
-            try:
-                self._arquivo.close()
-            except Exception:
-                pass
-        try:
-            os.makedirs(PASTA_LOGS, exist_ok=True)
-            self._arquivo = open(os.path.join(PASTA_LOGS, f"{hoje}.log"), "a", encoding="utf-8")
-            self._data_arquivo = hoje
-        except Exception:
-            self._arquivo = None
-
-    def _com_horario(self, texto):
-        if not texto:
-            return texto
-        partes = []
-        for linha in texto.splitlines(keepends=True):
-            if self._inicio_de_linha:
-                partes.append(f"[{datetime.datetime.now().strftime('%H:%M:%S')}]")
-            partes.append(linha)
-            self._inicio_de_linha = linha.endswith("\n")
-        return "".join(partes)
-
-    def write(self, texto):
-        texto = limpar_segredos(texto)
-        if self._stream_original:
-            try:
-                self._stream_original.write(texto)
-            except Exception:
-                pass
-        self._garantir_arquivo()
-        if self._arquivo:
-            try:
-                self._arquivo.write(self._com_horario(texto))
-                self._arquivo.flush()
-            except Exception:
-                pass
-
-    def flush(self):
-        for destino in (self._stream_original, self._arquivo):
-            if destino:
-                try:
-                    destino.flush()
-                except Exception:
-                    pass
-
-
-def _ativar_log_em_disco():
-    sys.stdout = _RedirecionadorLog(sys.stdout)
-    sys.stderr = _RedirecionadorLog(sys.stderr)
+def _ativar_log():
+    """Log no padrão do ecossistema (componente `log`, `eris/registro.py`):
+    `print`, stderr e exceções não tratadas (thread principal e de fundo) vão
+    para o `AAAA-MM-DD.log`, com nível. Toda linha passa por
+    `limpar_segredos`, inclusive a pilha dos erros."""
+    registro.configurar("ERIS")
+    for handler in logging.getLogger().handlers:
+        handler.setFormatter(FormatadorSemSegredos(registro.FORMATO))
+    # O INFO do discord.py (conexão e retomada do gateway) enche o log.
+    logging.getLogger("discord").setLevel(logging.WARNING)
 
 
 def _ativar_diagnostico_de_saida():
-    """2026-09-02, pedido do usuário depois de investigar uma queda do
-    papel "principal" (código 15) sem achar NENHUM rastro - nem traceback
-    no log, nem crash reportado no Event Viewer do Windows. Isso descarta
-    uma exceção Python normal (teria log) e um crash nativo relatado pelo
-    próprio Windows (teria evento) - sobra "algo terminou o processo sem
-    Python conseguir reagir" (crash nativo silencioso numa lib com
-    extensão C - `discord.opus`/PyNaCl/`pystray`- ou término externo).
-    3 camadas, cada uma cobrindo um tipo de silêncio diferente:
-
-    1. `sys.excepthook` - exceção não tratada na THREAD PRINCIPAL. Python
-       já imprime isso sozinho, mas fica bem mais fácil de achar no log
-       gigante com um marcador ÓBVIO ("EXCEÇÃO NÃO TRATADA").
-    2. `threading.excepthook` - mesma coisa, mas pras threads de fundo
-       (ícone da bandeja `pystray`, ponte HTTP `api_bridge`) - por padrão
-       o Python só manda isso pro handler de log de última instância, fácil
-       de se perder no meio do resto.
-    3. `faulthandler` - a camada que interessa de verdade pro caso do
-       código 15: registra um handler de baixo nível pra sinais FATAIS
-       (access violation/segfault, inclusive de dentro de extensões C como
-       `discord.opus`/PyNaCl) e despeja a pilha de TODAS as threads num
-       arquivo antes do processo morrer - o único jeito de capturar algo
-       que nem chega a passar pelo `sys.excepthook` normal do Python.
-       🔥 PRECISA de um arquivo de verdade (`fileno()` de baixo nível - é
-       um handler de SINAL, não roda em contexto Python normal) - o
-       `_RedirecionadorLog`/`sys.stderr` NÃO serve (achado ao vivo:
-       `AttributeError: '_RedirecionadorLog' object has no attribute
-       'fileno'`, travava o boot inteiro num loop de crash) - abre um
-       arquivo PRÓPRIO (`crash_<papel>.log` na pasta de logs), fora do redirecionador."""
-    def _excecao_nao_tratada(tipo, valor, tb):
-        print(" [SISTEMA] !!! EXCEÇÃO NÃO TRATADA (thread principal) !!!")
-        traceback.print_exception(tipo, valor, tb)
-
-    def _excecao_thread(args):
-        print(f" [SISTEMA] !!! EXCEÇÃO NÃO TRATADA (thread \"{args.thread.name}\") !!!")
-        traceback.print_exception(args.exc_type, args.exc_value, args.exc_traceback)
-
-    sys.excepthook = _excecao_nao_tratada
-    threading.excepthook = _excecao_thread
-
+    """`faulthandler`: numa queda nativa (access violation dentro do opus ou
+    do PyNaCl), nem o `sys.excepthook` roda; ele despeja a pilha de todas as
+    threads em `crash_<papel>.log` antes de o processo morrer. Precisa de um
+    arquivo de verdade (`fileno()`), por isso não usa o `sys.stderr` do log.
+    Um encerramento por fora (código 15 no `watchdog_<papel>.log`) não passa
+    por aqui: não é queda, ver `eris/watchdog.py::explicar_saida`."""
     global _arquivo_faulthandler
     try:
         os.makedirs(PASTA_LOGS, exist_ok=True)
@@ -184,31 +84,6 @@ def _ativar_diagnostico_de_saida():
         faulthandler.enable(file=_arquivo_faulthandler, all_threads=True)
     except Exception:
         print(" [SISTEMA] faulthandler não pôde ser ativado (não é crítico, resto do diagnóstico continua valendo).")
-
-
-DIAS_RETENCAO_LOGS = 30
-
-
-def _apagar_logs_antigos():
-    """Os `AAAA-MM-DD.log` não tinham limpeza nenhuma (77 arquivos e
-    28 MB em 2026-11-12). Apaga só os diários com mais de
-    DIAS_RETENCAO_LOGS dias; `watchdog_*.log` e `crash_*.log` ficam."""
-    limite = datetime.date.today() - datetime.timedelta(days=DIAS_RETENCAO_LOGS)
-    pasta_logs = PASTA_LOGS
-    try:
-        nomes = os.listdir(pasta_logs)
-    except OSError:
-        return
-    for nome in nomes:
-        try:
-            data = datetime.date.fromisoformat(nome[:-len(".log")]) if nome.endswith(".log") else None
-        except ValueError:
-            continue
-        if data is not None and data < limite:
-            try:
-                os.remove(os.path.join(pasta_logs, nome))
-            except OSError:
-                pass
 
 
 def _ativar_log_debug_voice_recv():
@@ -221,19 +96,13 @@ def _ativar_log_debug_voice_recv():
     foi IGNORADO (`PacketRouter.feed_rtp`: "Ignoring packet from dropped ssrc
     %s") - sem ligar isso, não dá pra distinguir "pacote nunca chegou no
     soquete" (rede/firewall) de "chegou mas foi descartado antes do Sink"
-    (bug na própria lib/versão). Chamado SÓ depois de _ativar_log_em_disco -
-    precisa que sys.stdout já seja o _RedirecionadorLog, pra este handler
-    escrever no mesmo lugar.
+    (bug na própria lib/versão).
 
     Desligado por padrão desde 2026-11-12 (era diagnóstico de agosto e
     enchia o log de toda call): `ERIS_DEBUG_VOICE_RECV=1` no `.env` liga de novo."""
     if os.getenv("ERIS_DEBUG_VOICE_RECV", "").strip() not in ("1", "true", "sim"):
         return
-    logger = logging.getLogger("discord.ext.voice_recv")
-    logger.setLevel(logging.DEBUG)
-    handler = logging.StreamHandler(sys.stdout)
-    handler.setFormatter(logging.Formatter("%(asctime)s [voice_recv debug] %(levelname)s %(name)s: %(message)s", datefmt="%H:%M:%S"))
-    logger.addHandler(handler)
+    logging.getLogger("discord.ext.voice_recv").setLevel(logging.DEBUG)
 
 
 def _garantir_instancia_unica():
@@ -326,8 +195,7 @@ def _mostrar_versao_boot():
 
 
 def main():
-    _ativar_log_em_disco()
-    _apagar_logs_antigos()
+    _ativar_log()
     _ativar_diagnostico_de_saida()
     _ativar_log_debug_voice_recv()
     _garantir_instancia_unica()

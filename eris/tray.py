@@ -14,7 +14,7 @@ arriscaria derrubar o "principal" junto numa queda do "musica"), mas o
 "musica" agora sobe SEM ícone próprio - só um listener de controle remoto
 (`PORTA_CONTROLE_MUSICA`) que o menu do "principal" usa pra Reiniciar/Fechar
 a instância música à distância. "Ver logs" do "principal" já cobre as 2
-(`eris/main.py::_RedirecionadorLog` escreve as 2 no MESMO
+(`eris/main.py::_ativar_log` escreve as 2 no MESMO
 `AAAA-MM-DD.log` da pasta de logs).
 
 Fechar/Reiniciar (local ou remoto) nunca derruba o processo sem re-erguer
