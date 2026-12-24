@@ -1,4 +1,5 @@
 """Mascara credenciais antes de qualquer texto chegar ao console ou log."""
+import logging
 import os
 import re
 
@@ -36,3 +37,10 @@ def limpar_segredos(texto):
     for padrao in PADROES_FORMATO:
         texto = padrao.sub(MASCARA, texto)
     return texto
+
+
+class FormatadorSemSegredos(logging.Formatter):
+    """Mascara a linha inteira do log, com a pilha do erro junto."""
+
+    def format(self, registro):
+        return limpar_segredos(super().format(registro))

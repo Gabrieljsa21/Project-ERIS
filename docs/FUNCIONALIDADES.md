@@ -85,4 +85,4 @@ Consumida pela GAIA. O contrato completo fica em `docs/ARQUITETURA.md`.
 ## Bandeja e reinício
 
 - A instância principal mostra um ícone na bandeja com ver logs, reiniciar e encerrar as duas instâncias. Ligado pela GAIA, o ícone não aparece e o controle fica no menu dela.
-- Um watchdog reinicia o bot após falhas e respeita o pedido de fechar.
+- Um watchdog reinicia o bot após falhas, grava o motivo de cada saída e respeita o pedido de fechar.

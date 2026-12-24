@@ -11,16 +11,15 @@ mensagens que passam pelo filtro local de roteamento (ver
 `eris/core/seguranca.py`)."""
 import os
 
+from eris.registro import pasta_logs
+
 PASTA_PROJETO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PASTA_DADOS = os.path.join(PASTA_PROJETO, "data")
 CAMINHO_BANCO = os.path.join(PASTA_DADOS, "eris.db")
 PASTA_EXPORTACOES = os.path.join(PASTA_DADOS, "exportacoes_discord")
 # Logs fora do repositório (padrão do ecossistema): um AAAA-MM-DD.log por dia,
 # mais crash_<papel>.log e watchdog_<papel>.log.
-PASTA_LOGS = os.path.join(
-    os.environ.get("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Local"),
-    "Ecossistema", "ERIS", "Logs",
-)
+PASTA_LOGS = str(pasta_logs("ERIS"))
 
 PORTA_API_ERIS = 8772
 # 🔥 Porta dummy só pra travar instância única (mesmo truque do HESTIA/MOIRAI) -

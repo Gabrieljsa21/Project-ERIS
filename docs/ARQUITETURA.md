@@ -8,6 +8,28 @@ própria `processar_ia` da GAIA como parâmetro, e slash commands/Intérprete/
 Tutora chamavam ações reais direto de dentro do mesmo arquivo. Esta extração
 teve que desenhar essa fronteira do zero, não só mover código.
 
+## Reinícios explicados e log padrão (2026-12-24, 0.13.5)
+
+- **Quem reiniciava o papel "principal":** de 10 a 24/12 o
+  `watchdog_principal.log` tem 23 saídas não pedidas, todas com código 15. É o
+  código que o `psutil` e o `os.kill` usam para terminar um processo no
+  Windows. O "Reiniciar tudo" da GAIA (`scripts/reiniciar_ecossistema.py`)
+  chama `proc.kill()` em cada `eris.main` e deixa o watchdog vivo para subir o
+  código novo. Nas 23 vezes o ECHO, que está na mesma lista, voltou entre 8 e
+  74 segundos depois. Nada a corrigir no bot: o reinício é pedido.
+- **Outros códigos já vistos:** 4294967295 é `Stop-Process` (o
+  `encerrar_eris.ps1` e os terminais), e 1073807364 é o Windows encerrando a
+  sessão. `watchdog.explicar_saida` traduz cada um no log. O
+  `crash_principal.log` segue vazio, ou seja, nenhuma queda nativa.
+- **Log pelo componente `log`:** `eris/registro.py` substitui o
+  redirecionador próprio e a limpeza de 30 dias. O que é só do ERIS fica em
+  `main._ativar_log`: `FormatadorSemSegredos` mascara a linha já formatada,
+  com a pilha do erro junto, e o INFO do discord.py fica de fora.
+- **`/colecao_config`:** a rota chamava `eris.db`, que perdeu essas funções na
+  extração do PANDORA, e respondia 500. A GAIA mostrava os valores padrão e
+  não salvava nada. O import de `pandora.db` fica dentro da rota, como nos
+  outros usos do PANDORA.
+
 ## Boot confiável (2026-12-08, 0.13.2)
 
 - **Comandos da GAIA com nova tentativa:** a GAIA e o ERIS costumam subir
@@ -704,7 +726,7 @@ separadamente:
    2 instâncias via `pythonw.exe -m eris.watchdog`/`... musica` (era `-m
    eris.main` direto antes do watchdog existir) - `pythonw.exe`, não
    `python.exe`, sem console; a saída do PRÓPRIO watchdog (não do ERIS, que
-   já se loga sozinho, ver `_RedirecionadorLog`) vai pra
+   já se loga sozinho, ver `main._ativar_log`) vai pra
    `watchdog_principal.log`/`watchdog_musica.log` (desde a 0.13.2 gravado
    pelo próprio watchdog, ver "Boot confiável"). O `.vbs` esconde
    o console do PRÓPRIO `.bat` (mesmo padrão do `iniciar_galateia_oculto.vbs`
@@ -720,7 +742,7 @@ separadamente:
    `PORTA_INSTANCIA_UNICA_MUSICA` (mesmo truque de bind-falha-significa-
    ocupado já usado pra travar instância única, e pelo
    `voz_local_supervisor.py` da GAIA). "Ver logs" do "principal" já cobre as
-   2 instâncias - `_RedirecionadorLog` (`eris/main.py`) escreve ambas no
+   2 instâncias - `_ativar_log` (`eris/main.py`) escreve ambas no
    MESMO `logs/AAAA-MM-DD.log`, não precisa de item separado.
 
 **Fechar/Reiniciar (local no "principal" OU remoto vindo de um comando pro
@@ -758,33 +780,17 @@ crash reportado no Event Viewer do Windows. Isso descarta uma exceção
 Python normal (teria log) e um crash nativo relatado pelo Windows (teria
 evento) - sobra "algo terminou o processo sem Python conseguir reagir".
 
-- **Horário por linha** (pedido do usuário: "coloca horario tbm no log" -
-  sem isso não dava pra correlacionar as quedas com nada) -
-  `eris/main.py::_RedirecionadorLog._com_horario` prefixa `[HH:MM:SS]` no
-  INÍCIO de cada linha nova (nunca no meio de um `print()` picado em várias
-  chamadas de `write()` - rastreado via flag `_inicio_de_linha`,
-  `linha.endswith("\n")` decide se a próxima escrita começa linha nova).
-  `eris/watchdog.py` ganhou o mesmo tratamento (`_log()`, novo).
-- **3 camadas de diagnóstico** (`eris/main.py::_ativar_diagnostico_de_saida`,
-  chamado logo depois de `_ativar_log_em_disco` - precisa que `sys.stderr`
-  já esteja redirecionado):
-  1. `sys.excepthook` - exceção não tratada na thread PRINCIPAL, com
-     marcador bem visível no log ("EXCEÇÃO NÃO TRATADA").
-  2. `threading.excepthook` - mesma coisa pras threads de FUNDO (ícone da
-     bandeja `pystray`, ponte HTTP `api_bridge`) - por padrão isso vai só
-     pro handler de log de última instância do Python, fácil de se perder.
-  3. `faulthandler.enable(file=sys.stderr, all_threads=True)` - a camada
-     que interessa pro caso do código 15: captura crash NATIVO (access
-     violation/segfault, inclusive de dentro de extensão C como
-     `discord.opus`/PyNaCl/`pystray`) e despeja a pilha de TODAS as
-     threads antes do processo morrer - o único jeito de pegar algo que
-     nem chega a passar pelo `sys.excepthook` normal.
-  Também um log explícito bem antes do `sys.exit(tray.codigo_saida())` no
-  fim de `main()` - se o processo morrer por OUTRO caminho, essa linha
-  simplesmente não aparece, o que já é diagnóstico por exclusão.
-- **Ainda não validado ao vivo** - as mudanças exigem uma queda de verdade
-  pra provar que capturam algo; só testei a lógica de timestamp isolada
-  (sem importar `eris.main` de verdade, que abre conexão/token).
+- **Horário por linha** (pedido do usuário: "coloca horario tbm no log"), no
+  log do dia e no do watchdog. Desde a 0.13.5 vem do componente `log`.
+- **Exceções não tratadas** da thread principal e das de fundo vão para o log
+  com a pilha (também pelo componente desde a 0.13.5).
+- **`faulthandler`** (`eris/main.py::_ativar_diagnostico_de_saida`) grava em
+  `crash_<papel>.log` a pilha de todas as threads numa queda nativa (opus,
+  PyNaCl), que nem chega ao `sys.excepthook`.
+- **Linha "Encerrando de propósito"** antes do `sys.exit` de `main()`: se ela
+  não aparece, o processo morreu por outro caminho.
+- O código 15 foi explicado em 2026-12-24, ver "Reinícios explicados e log
+  padrão": é um encerramento feito por outro programa.
 
 ## Migração do Colecionador nunca rodava em produção (2026-09-02)
 

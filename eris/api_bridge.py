@@ -15,12 +15,15 @@ import asyncio
 import base64
 import concurrent.futures
 import json
-import traceback
+import logging
+import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from eris import bot, db
 from eris.config import PORTA_API_ERIS
 from eris.core import mensagens, thoth
+
+log = logging.getLogger(__name__)
 
 LOCAL_API_HOST = "127.0.0.1"
 
@@ -53,10 +56,13 @@ def _ler_corpo_json(handler):
 class _API(BaseHTTPRequestHandler):
     def _responder_json(self, dados, status=200):
         corpo = json.dumps(dados).encode("utf-8")
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json")
-        self.end_headers()
-        self.wfile.write(corpo)
+        try:
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(corpo)
+        except ConnectionError as e:
+            log.info("%s %s: quem pediu desistiu antes da resposta (%s)", self.command, self.path, e)
 
     def _responder_ok(self):
         self.send_response(200)
@@ -77,8 +83,7 @@ class _API(BaseHTTPRequestHandler):
             print(f" [ERIS] Ponte HTTP: {self.command} {self.path} passou de {TIMEOUT_CHAMADA_ASSINCRONA_SEGUNDOS}s no loop do bot.")
             self._responder_erro(504, "O bot do ERIS não respondeu a tempo.")
         except Exception as e:
-            print(f" [ERIS] Ponte HTTP: erro em {self.command} {self.path}: {e}")
-            traceback.print_exc()
+            log.exception("Ponte HTTP: erro em %s %s", self.command, self.path)
             self._responder_erro(500, str(e))
 
     def _responder_erro(self, status, mensagem):
@@ -118,7 +123,8 @@ class _API(BaseHTTPRequestHandler):
             self._responder_json({"config": cfg, "opcoes": stop.opcoes_config(cfg)})
         elif self.path.startswith("/colecao_config/"):
             guild_id = self.path[len("/colecao_config/"):]
-            self._responder_json(db.obter_configuracao_colecao(guild_id))
+            from pandora import db as colecao_db
+            self._responder_json(colecao_db.obter_configuracao_colecao(guild_id))
         else:
             self._responder_404()
 
@@ -184,8 +190,9 @@ class _API(BaseHTTPRequestHandler):
             else:
                 self._responder_json({"ok": True, "config": stop.salvar_config(guild_id, corpo["config"])})
         elif self.path == "/colecao_config":
+            from pandora import db as colecao_db
             try:
-                db.definir_configuracao_colecao(corpo.get("guild_id"), corpo.get("campo"), corpo.get("valor"))
+                colecao_db.definir_configuracao_colecao(corpo.get("guild_id"), corpo.get("campo"), corpo.get("valor"))
                 self._responder_ok()
             except ValueError as e:
                 self._responder_json({"ok": False, "erro": str(e)}, status=400)
@@ -240,6 +247,22 @@ class _API(BaseHTTPRequestHandler):
         return
 
 
+class _Servidor(ThreadingHTTPServer):
+    # ThreadingHTTPServer desde 2026-11-12: com o HTTPServer de antes, um
+    # `/exportar` de canal grande (minutos de paginação na API do Discord)
+    # travava todas as outras rotas, inclusive as notificações da GAIA.
+    daemon_threads = True
+
+    def handle_error(self, request, client_address):
+        """Conexão caída antes de o pedido chegar (a GAIA foi reiniciada, por
+        exemplo) não é erro do ERIS: uma linha, sem traceback."""
+        erro = sys.exc_info()[1]
+        if isinstance(erro, ConnectionError):
+            log.info("Conexão da ponte HTTP caiu antes do pedido (%s)", erro)
+        else:
+            log.exception("Ponte HTTP: erro ao atender uma conexão")
+
+
 _token_global = None
 
 
@@ -253,10 +276,5 @@ def iniciar_servidor_api(token):
     `bot.iniciar_bot` (asyncio)."""
     global _token_global
     _token_global = token
-    # 🔥 ThreadingHTTPServer (2026-11-12) - com o HTTPServer de antes, um
-    # `/exportar` de canal grande (minutos de paginação na API do Discord)
-    # travava todas as outras rotas, inclusive as notificações da GAIA. Mesmo
-    # problema e mesma correção do MOIRAI (2026-10-10).
-    servidor = ThreadingHTTPServer((LOCAL_API_HOST, PORTA_API_ERIS), _API)
-    servidor.daemon_threads = True
+    servidor = _Servidor((LOCAL_API_HOST, PORTA_API_ERIS), _API)
     servidor.serve_forever()

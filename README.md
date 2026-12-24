@@ -65,7 +65,7 @@ uv sync --group dev
 
 ## Logs
 
-Os logs ficam em `%LOCALAPPDATA%\Ecossistema\ERIS\Logs\`. O ERIS grava um arquivo por dia, `AAAA-MM-DD.log`, com 30 dias de retenção. As duas instâncias escrevem no mesmo arquivo. Os supervisores gravam `watchdog_principal.log` e `watchdog_musica.log` (por que o bot caiu e quando voltou), e quedas graves vão para `crash_<papel>.log`. "Ver logs" na bandeja abre essa pasta.
+Os logs ficam em `%LOCALAPPDATA%\Ecossistema\ERIS\Logs\`. O ERIS grava um arquivo por dia, `AAAA-MM-DD.log`, com 30 dias de retenção e nível em cada linha (`INFO`, `WARNING`, `ERROR`). As duas instâncias escrevem no mesmo arquivo. Os supervisores gravam `watchdog_principal.log` e `watchdog_musica.log` (quem encerrou o bot e quando ele voltou), e quedas graves vão para `crash_<papel>.log`. "Ver logs" na bandeja abre essa pasta.
 
 ## Documentação
 

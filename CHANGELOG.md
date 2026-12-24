@@ -7,6 +7,29 @@ Histórico de alto nível do que muda no ERIS, por versão. Ver
 
 ## [Unreleased]
 
+## [0.13.5] - 2026-12-24
+
+### Corrigido
+
+- **Causa dos reinícios do papel "principal":** era o "Reiniciar tudo" da
+  GAIA, que encerra o bot junto com os outros satélites para carregar código
+  novo. O bot não estava caindo. O `watchdog_<papel>.log` passa a dizer o
+  motivo de cada saída (outro programa, PowerShell, Windows, erro do Python
+  ou queda nativa).
+- **Configurações do Colecionador pela GAIA:** a janela mostrava os valores
+  padrão e não salvava, porque o ERIS procurava as funções no módulo errado
+  desde a extração do PANDORA. Agora `/colecao_config` lê e grava no PANDORA.
+- **Conexão cortada na ponte HTTP:** quando quem pediu some no meio (a GAIA
+  reiniciando, por exemplo), o log ganha uma linha em vez de um traceback.
+
+### Alterado
+
+- **Log no padrão do ecossistema:** entra o componente `log` v2
+  (`eris/registro.py`), com data, milissegundos e nível em cada linha. Filtrar
+  por `ERROR` e `WARNING` passa a funcionar. Os segredos continuam mascarados.
+- Testes novos para os comandos do papel "principal", a trava de dono, o
+  papel "musica" sem o PANDORA e o "Editar" do THOTH depois de um reinício.
+
 ## [0.13.4] - 2026-12-08
 
 ### Corrigido

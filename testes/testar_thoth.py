@@ -249,3 +249,26 @@ def _chamar_rota_em(monkeypatch, caminho, corpo):
     monkeypatch.setattr(handler, "_responder_json", lambda dados, status=200: respostas.append(dados), raising=False)
     handler.do_POST()
     return respostas[-1]
+
+
+def testar_editar_depois_de_reiniciar_abre_preenchido(tmp_path, monkeypatch):
+    """O botão renasce só do custom_id e o texto vem do arquivo."""
+    monkeypatch.setattr(thoth, "_ARQUIVO_RASCUNHOS", str(tmp_path / "thoth_rascunhos.json"))
+    monkeypatch.setattr(thoth.seguranca, "eh_dono", lambda _id: True)
+    thoth.registrar_rascunho("abc123", "Oi, tudo bem?")
+    modais = []
+
+    async def rodar():
+        interacao = _InteracaoFalsa()
+
+        async def send_modal(modal):
+            modais.append(modal)
+
+        interacao.response.send_modal = send_modal
+        interacao.message = _MensagemFalsa()
+        match = thoth.BotaoThoth.__discord_ui_compiled_template__.fullmatch("thoth:editar:abc123")
+        botao = await thoth.BotaoThoth.from_custom_id(interacao, None, match)
+        await botao.callback(interacao)
+
+    asyncio.run(rodar())
+    assert modais[0].resposta.default == "Oi, tudo bem?"
