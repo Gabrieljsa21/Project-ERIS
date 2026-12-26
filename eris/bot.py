@@ -255,12 +255,17 @@ def _registrar_slash_moderacao(tree):
 
 def _registrar_slash_exportar(tree, token):
     @app_commands.command(name="exportar", description="Exporta o histórico de um canal pra JSON")
-    async def _exportar(interaction: discord.Interaction, id_canal: str, limite_mensagens: int = 0):
+    @app_commands.describe(
+        de="Primeiro dia, ex.: 01/12/2026", ate="Último dia, ex.: 25/12/2026", anexos="Baixa também os arquivos",
+    )
+    async def _exportar(interaction: discord.Interaction, id_canal: str, limite_mensagens: int = 0,
+                        de: str = "", ate: str = "", anexos: bool = False):
         if not await _somente_dono(interaction):
             return
         await interaction.response.defer(ephemeral=True)
         from eris.core import exportador
-        ok, resultado = await asyncio.to_thread(exportador.exportar_canal, id_canal, token, limite_mensagens or None)
+        ok, resultado = await asyncio.to_thread(exportador.exportar_canal, id_canal, token, limite_mensagens or None,
+                                                de=de, ate=ate, baixar_anexos=anexos)
         if ok:
             await interaction.followup.send(f"Exportado com sucesso: `{resultado}`", ephemeral=True)
         else:

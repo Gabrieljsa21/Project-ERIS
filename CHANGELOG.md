@@ -7,6 +7,15 @@ Histórico de alto nível do que muda no ERIS, por versão. Ver
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-26
+
+### Adicionado
+
+- **Exportar por período e com os anexos:** o `/exportar` e a rota da GAIA aceitam
+  a data inicial, a final e a opção de baixar os arquivos para uma pasta ao lado
+  do JSON. A busca para na data inicial em vez de ler o canal inteiro. Anexo que
+  não baixa fica marcado no JSON e aparece na resposta.
+
 ## [0.13.5] - 2026-12-24
 
 ### Corrigido
