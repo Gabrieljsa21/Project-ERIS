@@ -180,7 +180,10 @@ class _API(BaseHTTPRequestHandler):
             self._responder_json({"ok": ok, "aviso": aviso})
         elif self.path == "/exportar":
             from eris.core import exportador
-            ok, resultado = exportador.exportar_canal(corpo.get("channel_id"), _token_atual(), corpo.get("limite_mensagens"))
+            ok, resultado = exportador.exportar_canal(
+                corpo.get("channel_id"), _token_atual(), corpo.get("limite_mensagens"),
+                de=corpo.get("de"), ate=corpo.get("ate"), baixar_anexos=bool(corpo.get("baixar_anexos")),
+            )
             self._responder_json({"ok": ok, "resultado": resultado})
         elif self.path == "/stop_config":
             from eris.core import stop

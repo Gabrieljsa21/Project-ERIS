@@ -24,6 +24,8 @@ O ERIS roda em duas instâncias. A `principal` cuida de tudo, menos música. A `
 - `/canal`: `bloquear`, `desbloquear`, `criar`, `renomear`, `arquivar` (move para a categoria de arquivados e bloqueia envio).
 - `/cargo`: `atribuir`, `remover`.
 - `/exportar`: grava o histórico de um canal em JSON em `data/exportacoes_discord/`.
+  `de` e `ate` limitam o período (dia/mês/ano, os dois dias incluídos) e `anexos`
+  baixa os arquivos para uma pasta ao lado do JSON.
 
 ## Comandos que a GAIA define (só donos)
 
