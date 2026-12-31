@@ -7,6 +7,14 @@ Histórico de alto nível do que muda no ERIS, por versão. Ver
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-31
+
+### Corrigido
+
+- **Números no formato brasileiro (`1.234`):** o total das músicas votadas, os
+  pontos dos placares do Stop e do quiz e a contagem de mensagens apagadas
+  saíam sem o ponto de milhar.
+
 ## [0.14.0] - 2026-12-26
 
 ### Adicionado

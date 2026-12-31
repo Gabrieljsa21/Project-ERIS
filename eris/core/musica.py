@@ -43,6 +43,7 @@ import time
 import discord
 
 from eris.config import PASTA_DADOS
+from eris.formato import numero
 from eris.integrations import gaia_webhook
 from eris.persistencia import ler_json, salvar_json_atomico
 
@@ -508,7 +509,7 @@ class ViewListaVotos(discord.ui.View):
         inicio = self._pagina * _PAGINA_VOTOS_TAMANHO
         linhas = [f"{inicio + i + 1}. {f['titulo']} - {f['artista']}" for i, f in enumerate(self._pagina_atual())]
         return (
-            f"**Suas músicas {titulo} ({len(self._faixas)} no total, página {self._pagina + 1}/{self._total_paginas}):**\n"
+            f"**Suas músicas {titulo} ({numero(len(self._faixas))} no total, página {self._pagina + 1}/{self._total_paginas}):**\n"
             + "\n".join(linhas)
         )
 
