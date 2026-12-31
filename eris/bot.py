@@ -816,7 +816,9 @@ async def iniciar_bot(token, papel="principal"):
 
     # Cache de mensagens menor (padrão 1000): nada no ERIS lê o cache
     # (reação vem por on_raw_reaction_add e moderação usa fetch_message).
-    client = discord.Client(intents=intents, max_messages=100)
+    # O texto vem do LLM e de outras pessoas: @everyone e cargo nunca notificam, mesmo com a permissão.
+    client = discord.Client(intents=intents, max_messages=100,
+                            allowed_mentions=discord.AllowedMentions(everyone=False, roles=False))
     tree = app_commands.CommandTree(client)
     metadados_comandos_gaia = {}
     if principal:
