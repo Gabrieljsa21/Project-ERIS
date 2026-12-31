@@ -7,6 +7,16 @@ Histórico de alto nível do que muda no ERIS, por versão. Ver
 
 ## [Unreleased]
 
+## [0.14.2] - 2026-12-31
+
+### Segurança
+- **Só os programas do próprio PC usam a ponte local:** um pedido vindo de outra página aberta no navegador, ou com outro endereço no cabeçalho, agora é recusado (403). GAIA e SIREN continuam iguais.
+- **Link na busca de música:** `/musica tocar` só abre endereço do YouTube; qualquer outro link vira texto de busca.
+- **Menções:** nenhuma mensagem do bot marca `@everyone`, `@here` ou um cargo, mesmo que o texto traga isso.
+
+### Interno
+- Componente `guarda-local` v1 da GAIA (`eris/guarda_local.py`), com teste.
+
 ## [0.14.1] - 2026-12-31
 
 ### Corrigido

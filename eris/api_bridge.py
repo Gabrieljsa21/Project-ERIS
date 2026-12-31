@@ -22,6 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from eris import bot, db
 from eris.config import PORTA_API_ERIS
 from eris.core import mensagens, thoth
+from eris.guarda_local import GuardaLocal
 
 log = logging.getLogger(__name__)
 
@@ -53,7 +54,7 @@ def _ler_corpo_json(handler):
         return {}
 
 
-class _API(BaseHTTPRequestHandler):
+class _API(GuardaLocal, BaseHTTPRequestHandler):
     def _responder_json(self, dados, status=200):
         corpo = json.dumps(dados).encode("utf-8")
         try:

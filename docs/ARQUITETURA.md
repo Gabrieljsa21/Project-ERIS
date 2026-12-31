@@ -1320,3 +1320,7 @@ não - o suporte a DAVE dele hoje também é só pro lado de envio).
   (2026-08-29, ver seção acima) - pendências de validação do cutover em si
   (testar cada fluxo ao vivo depois da mudança de repositório) ficam
   registradas no `TODO.md` do PANDORA, não mais aqui.
+
+## Segurança (0.14.2)
+
+Escutar em `127.0.0.1` não basta: uma página qualquer aberta no navegador do PC também alcança a porta. O componente `guarda-local` (`eris/guarda_local.py`, fonte na GAIA) confere cada pedido antes da rota: `Host` tem de ser `127.0.0.1`, `localhost` ou `[::1]`; `Origin`, quando vem, tem de ser a própria página; e `Sec-Fetch-Site` de outra origem é recusado. Programa local não manda esses dois últimos e passa. Resposta da recusa: 403 com JSON. A busca de música tem a mesma lógica: `core/musica.py::_alvo_da_busca` só passa ao yt-dlp endereço de `_HOSTS_YOUTUBE`, porque ele baixaria qualquer URL, inclusive as da rede de casa.

@@ -39,6 +39,7 @@ import asyncio
 import math
 import os
 import time
+import urllib.parse
 
 import discord
 
@@ -179,6 +180,22 @@ def definir_canal_restrito(guild_id, canal_id):
     salvar_json_atomico(_ARQUIVO_CANAL_RESTRITO, canais)
 
 
+_HOSTS_YOUTUBE = {"youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be"}
+
+
+def _alvo_da_busca(query):
+    """O que vai para o yt-dlp: link do YouTube como está, qualquer outra coisa como texto de busca.
+    O comando é aberto a todo o servidor, e o yt-dlp abre qualquer endereço a partir deste PC,
+    inclusive os programas locais (127.0.0.1)."""
+    query = (query or "").strip()
+    try:
+        url = urllib.parse.urlsplit(query)
+        do_youtube = url.scheme in ("http", "https") and (url.hostname or "") in _HOSTS_YOUTUBE
+    except ValueError:
+        do_youtube = False
+    return query if do_youtube else f"ytsearch1:{query}"
+
+
 def _buscar_no_youtube(query):
     """BLOQUEANTE (chamar via `asyncio.to_thread`) - busca 1 resultado no
     YouTube (aceita nome de música/artista OU link direto) e devolve
@@ -195,7 +212,7 @@ def _buscar_no_youtube(query):
 
     try:
         with yt_dlp.YoutubeDL(opcoes) as ydl:
-            info = ydl.extract_info(query, download=False)
+            info = ydl.extract_info(_alvo_da_busca(query), download=False)
             if info is None:
                 return None
             if "entries" in info:
