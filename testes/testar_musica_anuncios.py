@@ -1,3 +1,5 @@
+import asyncio
+
 from eris.core import musica
 
 
@@ -21,3 +23,11 @@ def testar_custom_id_bate_com_o_template_e_cabe_no_limite():
 def testar_view_tem_os_seis_botoes_na_ordem():
     view = musica._ViewControlesMusica(123, "A", "T")
     assert [item.item.custom_id.split(":")[1] for item in view.children] == list(musica._BOTOES_MUSICA)
+
+
+def testar_lista_de_votos_mostra_total_em_formato_brasileiro():
+    async def _texto():
+        faixas = [{"titulo": f"Faixa {i}", "artista": "Artista"} for i in range(1234)]
+        return musica.ViewListaVotos(1, "positivo", faixas).formatar()
+
+    assert "(1.234 no total, página 1/50)" in asyncio.run(_texto())

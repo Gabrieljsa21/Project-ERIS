@@ -185,3 +185,10 @@ def testar_campeao_da_semana_sai_uma_vez_no_ultimo_canal(banco):
     asyncio.run(stop.anunciar_campeoes(Cliente(), agora))
     assert len(enviados) == 1 and enviados[0][0] == 222
     assert "Ana" in enviados[0][1].description
+
+
+def testar_placares_em_formato_brasileiro():
+    assert "1.250 pts" in stop._linhas_classificacao([(1250, "Ana", "")])
+    linhas = [{"nome": "Ana", "pontos": 1250}, {"nome": "Bia", "pontos": 90}]
+    texto = stop.embed_campeoes(linhas, "2026-S53").description
+    assert "venceu com 1.250 pts." in texto and "· 90 pts" in texto

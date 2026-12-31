@@ -44,6 +44,7 @@ import discord
 
 from eris import db
 from eris.core import seguranca
+from eris.formato import numero
 from eris.integrations import calliope
 
 # Mesmos ids da API da CALLIOPE (contrato combinado em 2026-12-04).
@@ -554,7 +555,7 @@ MEDALHAS = ["🥇", "🥈", "🥉"]
 
 def _linhas_classificacao(itens):
     """`itens`: [(pontos, nome, extra)] já em ordem."""
-    return "\n".join(f"{MEDALHAS[i] if i < 3 else f'{i + 1}.'} **{nome}** · {pts} pts{extra}"
+    return "\n".join(f"{MEDALHAS[i] if i < 3 else f'{i + 1}.'} **{nome}** · {numero(pts)} pts{extra}"
                      for i, (pts, nome, extra) in enumerate(itens))
 
 
@@ -738,7 +739,7 @@ INTERVALO_CAMPEOES = 3600  # a virada da semana é anunciada em até 1 h
 
 def embed_campeoes(linhas, semana):
     embed = discord.Embed(title="STOP · Campeão da semana", color=COR)
-    embed.description = f"🏆 **{linhas[0]['nome']}** venceu com {linhas[0]['pontos']} pts.\n\n" + \
+    embed.description = f"🏆 **{linhas[0]['nome']}** venceu com {numero(linhas[0]['pontos'])} pts.\n\n" + \
         _linhas_classificacao([(l["pontos"], l["nome"], "") for l in linhas])
     embed.set_footer(text=semana)
     return embed

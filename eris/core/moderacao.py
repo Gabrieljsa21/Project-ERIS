@@ -21,6 +21,7 @@ import datetime
 import discord
 
 from eris import db
+from eris.formato import numero
 
 LIMITE_BULK_DELETE_DIAS = 14
 
@@ -178,7 +179,7 @@ async def limpar_canal(channel, quantidade, ator_id, confirmar):
         return False, f"Erro ao limpar o canal: {e}"
     _registrar(ator_id, "limpar_canal", guild_id=channel.guild.id if channel.guild else None, detalhe=f"{len(apagadas)} mensagens")
     aviso_idade = "" if quantidade <= len(apagadas) else " (mensagens com mais de 14 dias não são apagadas em massa pela API do Discord)"
-    return True, f"{len(apagadas)} mensagem(ns) apagada(s) em #{channel.name}.{aviso_idade}"
+    return True, f"{numero(len(apagadas))} mensagem(ns) apagada(s) em #{channel.name}.{aviso_idade}"
 
 
 # --------------------------------------------------------------------------
